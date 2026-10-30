@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import type { Config } from "../config/env.js";
-import { createGeoLookup, type GeoLookup } from "../utils/geoip.js";
+import { sharedGeoLookup, type GeoLookup } from "../utils/geoip.js";
 import type { Logger } from "../utils/logger.js";
 import { SERVER_ROOT } from "../utils/paths.js";
 import { currentRequestMeta, type RequestMeta } from "../utils/requestContext.js";
@@ -44,7 +44,7 @@ export function createMailer(mail: Config["mail"], logger?: Logger, timezone = "
   });
   const to = mail.to;
   const from = mail.from ?? mail.user ?? to;
-  const geo = createGeoLookup(mail.geoipDbPath);
+  const geo = sharedGeoLookup(mail.geoipDbPath);
   const hasLogo = fs.existsSync(LOGO_PATH);
 
   return {

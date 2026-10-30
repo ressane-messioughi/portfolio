@@ -30,7 +30,7 @@ const ROBOTS = [
   "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots) link preview",
   "",
 ];
-const VISIT_KEYS = ["browser", "createdAt", "day", "durationSec", "id", "lang", "layout", "path", "referrerHost", "visitor"];
+const VISIT_KEYS = ["browser", "createdAt", "day", "durationSec", "id", "ip", "label", "lang", "layout", "location", "path", "referrerHost", "visitor"];
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const DAY_MS = 24 * 3600_000;
 
@@ -79,17 +79,36 @@ describe("POST /api/visits — enregistrement", () => {
     expect(new Date(v.createdAt).getUTCMilliseconds()).toBe(0);
   });
 
-  it("aucune IP ni user-agent en base (inspection SQLite de toutes les tables) ; aucun cookie posé", async () => {
-    await setup({ env: { TRUST_PROXY: "loopback" } }); // X-Forwarded-For lu : l'IP ne doit pas fuiter
+  it("v1.13 : IP réelle (X-Forwarded-For) stockée et exposée à l'admin, jamais le user-agent ; aucun cookie posé", async () => {
+    await setup({ env: { TRUST_PROXY: "loopback" } });
     const r = await visit(body(), { "User-Agent": `${CHROME} Espion/4.2`, "X-Forwarded-For": "203.0.113.77" });
     expect(r.status).toBe(201);
     expect(r.headers["set-cookie"]).toBeUndefined();
     for (const t of tableNames().filter((n) => /visit|journey|replay|session/.test(n))) {
       const cols = (ctx.db.prepare(`PRAGMA table_info("${t}")`).all() as Array<{ name: string }>).map((c) => c.name.toLowerCase());
-      for (const c of cols) expect(c, `${t}.${c}`).not.toMatch(/(^|_)ip($|_)|agent|^ua$|^ua_|_ua$|forwarded|address/);
+      for (const c of cols) expect(c, `${t}.${c}`).not.toMatch(/agent|^ua$|^ua_|_ua$|forwarded/);
     }
     const dump = dumpDb();
-    for (const s of ["203.0.113.77", "127.0.0.1", "::1", "Espion/4.2", "Macintosh", "Chrome/130"]) expect(dump, s).not.toContain(s);
+    for (const s of ["Espion/4.2", "Macintosh", "Chrome/130"]) expect(dump, s).not.toContain(s);
+    const [v] = await items();
+    expect(v!.ip).toBe("203.0.113.77");
+    expect(v!.location).toBeNull(); // pas de base GeoIP en test
+    expect(v!.label).toBeNull();
+  });
+
+  it("v1.13 : PATCH /api/visits/:id renomme (admin), vide efface, 80 car. max, 404 inconnue, 401 sans session", async () => {
+    await setup();
+    await visit();
+    const [v] = await items();
+    const url = `/api/visits/${v!.id}`;
+    expect((await request(ctx.app).patch(url).send({ label: "Recruteur" })).status).toBe(401);
+    const ok = await request(ctx.app).patch(url).set(auth).send({ label: "  Recruteur  " });
+    expect(ok.status).toBe(200);
+    expect(ok.body.label).toBe("Recruteur");
+    expect((await items())[0]!.label).toBe("Recruteur");
+    expect((await request(ctx.app).patch(url).set(auth).send({ label: "x".repeat(81) })).status).toBe(400);
+    expect((await request(ctx.app).patch(url).set(auth).send({ label: "" })).body.label).toBeNull();
+    expect((await request(ctx.app).patch("/api/visits/00000000-0000-4000-8000-000000000000").set(auth).send({ label: "a" })).status).toBe(404);
   });
 
   it("visitor stable dans la journée (même IP + UA), distinct pour un autre UA ; différent le lendemain (rotation du sel)", async () => {
@@ -490,7 +509,7 @@ describe("GET /api/visits.csv — admin", () => {
     expect([...buf.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const text = buf.subarray(3).toString("utf8");
     const lines = text.split(/\r?\n/).filter(Boolean);
-    expect(lines[0]).toBe("id,day,createdAt,visitor,path,referrerHost,layout,browser,lang,durationSec");
+    expect(lines[0]).toBe("id,day,createdAt,visitor,path,referrerHost,layout,browser,lang,durationSec,label,ip,city,region,country,latitude,longitude");
     expect(lines).toHaveLength(5);
     const hosts = (await items()).map((v) => v.referrerHost).filter(Boolean) as string[];
     for (const h of hosts.filter((x) => /^[=+\-@]/.test(x))) {

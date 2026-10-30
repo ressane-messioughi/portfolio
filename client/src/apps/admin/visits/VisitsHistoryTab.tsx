@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Download, Trash2 } from "lucide-react";
-import { VISITS_PATH, deleteVisits, downloadVisitsCsv } from "@/api/visits";
+import { Download, MapPin, Pencil, Trash2 } from "lucide-react";
+import { VISITS_PATH, deleteVisits, downloadVisitsCsv, renameVisit } from "@/api/visits";
 import type { Paginated, Visit } from "@/api/types";
 import { Button, EmptyState, ErrorState, Input, LoadingState, Select, cn } from "@/components/ui";
 import { useFetch } from "@/hooks/useFetch";
@@ -12,7 +12,58 @@ import { formatDuration } from "./VisitsChart";
 import { BROWSER_LABELS, LAYOUT_LABELS } from "./VisitsStatsTab";
 
 const LIMIT = 50;
-const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "medium" });
+
+const place = (v: Visit) => {
+  const l = v.location;
+  if (!l) return null;
+  return [l.city, l.region, l.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", ") || null;
+};
+
+/** Nom de la visite, modifiable sur place (Entrée valide, Échap annule, vide = effacer). */
+function VisitLabel({ visit, onSaved }: { visit: Visit; onSaved: () => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const save = async () => {
+    const next = draft?.trim() || null;
+    setDraft(null);
+    if (next === visit.label) return;
+    try {
+      await renameVisit(visit.id, next);
+      onSaved();
+    } catch (err) {
+      toast.error("Renommage impossible", toApiError(err).message);
+    }
+  };
+  if (draft !== null)
+    return (
+      <Input
+        autoFocus
+        value={draft}
+        maxLength={80}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => void save()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") setDraft(null);
+        }}
+        placeholder="Nom de la visite"
+        className="h-6 w-[140px] text-[12px]"
+        data-testid="visits-label-input"
+      />
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => setDraft(visit.label ?? "")}
+      className="group flex max-w-[160px] items-center gap-1 text-left"
+      title="Renommer"
+      data-testid="visits-label"
+    >
+      <span className={cn("truncate", visit.label ? "text-white/90" : "text-white/35")}>{visit.label ?? "Sans nom"}</span>
+      <Pencil size={11} className="shrink-0 text-white/30 group-hover:text-accent-soft" />
+    </button>
+  );
+}
 type Filters = { from: string; to: string; path: string; layout: string; browser: string; referrer: string };
 const EMPTY: Filters = { from: "", to: "", path: "", layout: "", browser: "", referrer: "" };
 
@@ -169,12 +220,12 @@ export function VisitsHistoryTab({ onOpenSession }: { onOpenSession: (id: string
       ) : (
         <div className="overflow-x-auto">
           <table
-            className="w-full min-w-[640px] border-separate border-spacing-0 text-[12.5px]"
+            className="w-full min-w-[1080px] border-separate border-spacing-0 text-[12.5px]"
             data-testid="visits-table"
           >
             <thead className="text-left text-[11.5px] text-white/55">
               <tr>
-                {["Date", "Page", "Origine", "Interface", "Navigateur", "Langue", "Durée", "Session"].map((h) => (
+                {["Nom", "Date et heure", "IP", "Localisation", "Page", "Origine", "Interface", "Navigateur", "Langue", "Durée", "Session"].map((h) => (
                   <th key={h} scope="col" className="border-b border-white/10 py-1.5 pr-3 font-medium">
                     {h}
                   </th>
@@ -184,7 +235,33 @@ export function VisitsHistoryTab({ onOpenSession }: { onOpenSession: (id: string
             <tbody>
               {items.map((v, i) => (
                 <tr key={v.id} className={cn(i % 2 === 1 && "bg-white/[0.03]")} data-testid="visits-row">
-                  <td className="py-1.5 pr-3 text-white/65 tabular-nums">{dateTime.format(new Date(v.createdAt))}</td>
+                  <td className="py-1.5 pr-3">
+                    <VisitLabel visit={v} onSaved={() => void refetch()} />
+                  </td>
+                  <td className="py-1.5 pr-3 whitespace-nowrap text-white/65 tabular-nums">
+                    {dateTime.format(new Date(v.createdAt))}
+                  </td>
+                  <td className="py-1.5 pr-3 font-mono text-[11.5px] text-white/75">{v.ip ?? "—"}</td>
+                  <td className="py-1.5 pr-3 text-white/75">
+                    {place(v) ? (
+                      v.location?.latitude != null && v.location.longitude != null ? (
+                        <a
+                          href={`https://www.openstreetmap.org/?mlat=${v.location.latitude}&mlon=${v.location.longitude}#map=11/${v.location.latitude}/${v.location.longitude}`}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex items-center gap-1 hover:text-accent-soft hover:underline"
+                          title={`${v.location.latitude.toFixed(4)}, ${v.location.longitude.toFixed(4)}`}
+                        >
+                          <MapPin size={11} className="shrink-0" />
+                          {place(v)}
+                        </a>
+                      ) : (
+                        place(v)
+                      )
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td className="py-1.5 pr-3 font-mono text-white/90">{v.path}</td>
                   <td className="py-1.5 pr-3 text-white/75">{v.referrerHost ?? "direct"}</td>
                   <td className="py-1.5 pr-3 text-white/75">{LAYOUT_LABELS[v.layout]}</td>

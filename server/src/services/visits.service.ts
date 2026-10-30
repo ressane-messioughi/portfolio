@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { truncateIp } from "../utils/ipRanges.js";
+import type { GeoLookup } from "../utils/geoip.js";
 import type { Db } from "../db/connection.js";
 import {
   DURATION_STORED_MAX,
@@ -18,7 +19,7 @@ import { addDays, startOfZonedDay, today } from "../utils/today.js";
 import { browserFamily, type BrowserFamily } from "../utils/userAgent.js";
 import { paginate, type Paginated } from "./pagination.js";
 
-// API v1.10 §6 undecies — mesure d'audience : JAMAIS d'IP ni de user-agent en base ; sel du jour en mémoire seulement (R-02).
+// API v1.10 §6 undecies — mesure d'audience ; v1.13 : IP et localisation approximative stockées (décision utilisateur), jamais le user-agent.
 
 export type Visit = {
   id: string;
@@ -31,6 +32,10 @@ export type Visit = {
   browser: BrowserFamily;
   lang: string | null;
   durationSec: number | null;
+  /** v1.13 : IP réelle (derrière Nginx), localisation approximative, nom donné par l'admin. */
+  ip: string | null;
+  location: { city: string | null; region: string | null; country: string | null; latitude: number | null; longitude: number | null } | null;
+  label: string | null;
 };
 
 export type VisitSummary = { total: number; today: number; since: string };
@@ -59,6 +64,13 @@ type VisitRow = {
   browser: BrowserFamily;
   lang: string | null;
   duration_sec: number | null;
+  ip: string | null;
+  geo_city: string | null;
+  geo_region: string | null;
+  geo_country: string | null;
+  geo_lat: number | null;
+  geo_lon: number | null;
+  label: string | null;
 };
 
 const toVisit = (row: VisitRow): Visit => ({
@@ -72,6 +84,12 @@ const toVisit = (row: VisitRow): Visit => ({
   browser: row.browser,
   lang: row.lang,
   durationSec: row.duration_sec,
+  ip: row.ip,
+  location:
+    row.geo_city || row.geo_region || row.geo_country || row.geo_lat !== null
+      ? { city: row.geo_city, region: row.geo_region, country: row.geo_country, latitude: row.geo_lat, longitude: row.geo_lon }
+      : null,
+  label: row.label,
 });
 
 const SUMMARY_TTL_MS = 60_000;
@@ -122,7 +140,7 @@ export type VisitRequestContext = { ip: string; userAgent: string };
 
 export function createVisitService(
   db: Db,
-  opts: { timezone: string; portfolioOrigins: string[]; now?: () => Date },
+  opts: { timezone: string; portfolioOrigins: string[]; now?: () => Date; geo?: GeoLookup },
 ) {
   const now = opts.now ?? (() => new Date());
   const currentDay = (): string => today(opts.timezone, now());
@@ -145,8 +163,10 @@ export function createVisitService(
   const selectVisit = db.prepare("SELECT * FROM visits WHERE id = ?");
   const seenToday = db.prepare("SELECT 1 FROM visits WHERE day = ? AND visitor_hash = ? LIMIT 1");
   const insertVisit = db.prepare(
-    `INSERT INTO visits (id, day, created_at, visitor_hash, path, referrer_host, layout, browser, lang, duration_sec)
-     VALUES (@id, @day, @createdAt, @visitorHash, @path, @referrerHost, @layout, @browser, @lang, NULL)`,
+    `INSERT INTO visits (id, day, created_at, visitor_hash, path, referrer_host, layout, browser, lang, duration_sec,
+                         ip, geo_city, geo_region, geo_country, geo_lat, geo_lon)
+     VALUES (@id, @day, @createdAt, @visitorHash, @path, @referrerHost, @layout, @browser, @lang, NULL,
+             @ip, @geoCity, @geoRegion, @geoCountry, @geoLat, @geoLon)`,
   );
   const selectTotals = db.prepare("SELECT total, since FROM visit_totals WHERE id = 1");
   const ensureTotals = db.prepare("INSERT OR IGNORE INTO visit_totals (id, total, since) VALUES (1, 0, ?)");
@@ -289,6 +309,7 @@ export function createVisitService(
         else known.push(fingerprint);
       }
       st.ipVisitors.set(ipKey, known);
+      const geo = ctx.ip && opts.geo ? opts.geo(ctx.ip) : null;
       return db.transaction(() => {
         const day = st.day;
         totalsRow();
@@ -305,12 +326,25 @@ export function createVisitService(
           layout: input.layout,
           browser: browserFamily(ctx.userAgent),
           lang: primaryLang(input.lang),
+          ip: ctx.ip ? ctx.ip.replace(/^::ffff:/, "").slice(0, 64) : null,
+          geoCity: geo?.city ?? null,
+          geoRegion: geo?.region ?? null,
+          geoCountry: geo?.country ?? null,
+          geoLat: geo?.latitude ?? null,
+          geoLon: geo?.longitude ?? null,
         });
         return id;
       })();
     },
 
     /** Beacon de fin (visite déjà vérifiée) : plus grande valeur gardée, bornée à 14 400 s. */
+    /** v1.13 : nom donné par l'admin (null = effacer). */
+    rename(id: string, label: string | null): Visit | null {
+      const info = db.prepare("UPDATE visits SET label = ? WHERE id = ?").run(label, id);
+      if (info.changes === 0) return null;
+      return toVisit(selectVisit.get(id) as VisitRow);
+    },
+
     end(id: string, durationSec: number): void {
       endVisit.run({
         id,

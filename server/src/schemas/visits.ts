@@ -96,6 +96,17 @@ export const visitDeleteQuery = z
 export type VisitDeleteQuery = z.infer<typeof visitDeleteQuery>;
 
 /** v1.12 : POST /api/visits/reset-total — `{ confirm: "RESET" }` exactement. */
+/** v1.13 : nom donné par l'admin à une visite (vide ou null = effacer). */
+export const renameVisitBody = z.strictObject({
+  label: z
+    .string()
+    .trim()
+    .max(80, { error: "80 caractères maximum." })
+    .nullable()
+    .transform((v) => v || null),
+});
+export type RenameVisitBody = z.infer<typeof renameVisitBody>;
+
 export const resetTotalBody = z.strictObject({
   confirm: z.literal("RESET", { error: "Confirmation attendue : « RESET »." }),
 });

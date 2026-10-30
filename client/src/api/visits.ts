@@ -24,4 +24,6 @@ export const visitStats = (query: QueryParams) => apiFetch<VisitStats>(VISITS_ST
 export const downloadVisitsCsv = (query: QueryParams) => apiDownload("/api/visits.csv", query);
 export const deleteVisits = (query: QueryParams) =>
   apiFetch<{ deleted: number }>(VISITS_PATH, { method: "DELETE", query });
+export const renameVisit = (id: string, label: string | null) =>
+  apiFetch<Visit>(`${VISITS_PATH}/${id}`, { method: "PATCH", body: { label } });
 export type { VisitSummary };

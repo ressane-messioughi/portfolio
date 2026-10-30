@@ -672,6 +672,9 @@ export type Visit = {
   browser: VisitBrowser;
   lang: string | null;
   durationSec: number | null;
+  ip: string | null;
+  location: { city: string | null; region: string | null; country: string | null; latitude: number | null; longitude: number | null } | null;
+  label: string | null;
 };
 export type VisitSummary = { total: number; today: number; since: string };
 export type VisitStats = {

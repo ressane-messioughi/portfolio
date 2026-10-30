@@ -9,6 +9,8 @@ import {
   visitListQuery,
   visitStatsQuery,
   resetTotalBody,
+  renameVisitBody,
+  type RenameVisitBody,
   type CreateVisitInput,
   type EndVisitInput,
   type VisitDeleteQuery,
@@ -58,10 +60,12 @@ export function visitsRouter(deps: {
       "Content-Disposition": 'attachment; filename="visites.csv"',
       "Cache-Control": "no-store",
     });
-    const lines = ["﻿id,day,createdAt,visitor,path,referrerHost,layout,browser,lang,durationSec"];
+    const lines = ["﻿id,day,createdAt,visitor,path,referrerHost,layout,browser,lang,durationSec,label,ip,city,region,country,latitude,longitude"];
     for (const v of visits.iterate(req.validatedQuery as VisitFilters)) {
       lines.push(
-        [v.id, v.day, v.createdAt, v.visitor, v.path, v.referrerHost, v.layout, v.browser, v.lang, v.durationSec].map(csvCell).join(","),
+        [v.id, v.day, v.createdAt, v.visitor, v.path, v.referrerHost, v.layout, v.browser, v.lang, v.durationSec, v.label, v.ip,
+          v.location?.city ?? null, v.location?.region ?? null, v.location?.country ?? null,
+          v.location?.latitude ?? null, v.location?.longitude ?? null].map(csvCell).join(","),
       );
     }
     res.send(`${lines.join("\r\n")}\r\n`);
@@ -82,6 +86,17 @@ export function visitsRouter(deps: {
     req.log?.info({ event: "visits.total.reset", since: result.since }, "compteur de visiteurs remis à zéro");
     res.json(result);
   });
+
+  router.patch(
+    "/visits/:visitId",
+    requireAdmin,
+    validate({ params: visitIdParams, body: renameVisitBody }),
+    (req, res) => {
+      const visit = visits.rename((req.validatedParams as VisitIdParams).visitId, (req.body as RenameVisitBody).label);
+      if (!visit) throw notFoundError("Visite introuvable.");
+      res.json(visit);
+    },
+  );
 
   // Beacon de début. Exclus seulement (204, rien stocké) : robots/UA vide, session admin, mesure désactivée.
   // Sec-GPC et DNT ne sont pas pris en compte (décision utilisateur, API §6 undecies).

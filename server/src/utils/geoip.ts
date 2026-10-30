@@ -33,3 +33,16 @@ export function createGeoLookup(dbPath: string | null): GeoLookup {
     }
   };
 }
+
+const cache = new Map<string, GeoLookup>();
+
+/** Une seule copie de la base en mémoire (~120 Mo) pour les e-mails et les visites. */
+export function sharedGeoLookup(dbPath: string | null): GeoLookup {
+  if (!dbPath) return () => null;
+  let lookup = cache.get(dbPath);
+  if (!lookup) {
+    lookup = createGeoLookup(dbPath);
+    cache.set(dbPath, lookup);
+  }
+  return lookup;
+}

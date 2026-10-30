@@ -41,7 +41,7 @@ export function VisitsAdmin({ route, navigate }: { route: string[]; navigate: (n
     <div className="flex h-full flex-col" data-testid="admin-section-visites">
       <SectionHeader
         title="Visites"
-        subtitle="Mesure d'audience sans cookie, parcours et replays · données pseudonymisées."
+        subtitle="Mesure d'audience sans cookie : IP, localisation, heure, parcours et replays."
         actions={
           <>
             <Button

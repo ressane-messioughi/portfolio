@@ -20,6 +20,7 @@ import { createBlogService } from "./services/blog.service.js";
 import { createChatService } from "./services/chat.service.js";
 import { createContactService } from "./services/contact.service.js";
 import { createMailer, type Mailer } from "./services/mailer.js";
+import { sharedGeoLookup } from "./utils/geoip.js";
 import { requestContextMiddleware } from "./utils/requestContext.js";
 import { createProjectService } from "./services/project.service.js";
 import { createProspectService } from "./services/prospect.service.js";
@@ -157,6 +158,7 @@ export function createApp({
   const visits = createVisitService(db, {
     timezone: config.timezone,
     portfolioOrigins: config.corsOrigins,
+    geo: sharedGeoLookup(config.mail.geoipDbPath),
     ...(now ? { now } : {}),
   });
   const journey = createJourneyService(db, now ? { now } : {});
