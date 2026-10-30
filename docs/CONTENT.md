@@ -80,10 +80,10 @@ La FAQ scriptée et le bouton « Parler avec Ressane » du `ChatWidget.jsx` de V
 - **Discussion fermée** (`status: "closed"`) : « Cette discussion est terminée. » + bouton « Nouvelle discussion » (oublie `chat_session`).
 
 ### SEO (`portfolio-frontend/index.html`)
-- `<title>` : `Ressane Messioughi — Développeur Full-Stack` (V2 : « Messioughi Ressane | Développeur Full-Stack & Designer Web »)
+- `<title>` : `RM-OSX Portfolio · Messioughi Ressane — Développeur web full stack` (og:site_name `RM-OSX Portfolio`)
 - description : « Découvrez le portfolio de Ressane Messioughi, développeur spécialisé en React, Node.js et bases de données. Découvrez mes projets, mes compétences et contactez-moi. »
 - og:description : « Explorez mes derniers projets web et mes compétences techniques. »
-- og:url : `https://ressane.fr/` · og:image : `https://ressane.fr/preview-image.jpg` (**TODO** : capture du nouveau bureau en 1200×630 → `client/public/preview-image.jpg`)
+- og:url : `https://ressane.fr/` · og:image : `https://ressane.fr/rm-osx-preview.jpg` (1200×630, capture du bureau)
 
 ---
 
