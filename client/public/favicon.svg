@@ -1,15 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1e3a8a"/>
-      <stop offset="1" stop-color="#0b1220"/>
-    </linearGradient>
-    <linearGradient id="r" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#bfdbfe"/>
-      <stop offset="1" stop-color="#3b82f6"/>
-    </linearGradient>
-  </defs>
-  <rect width="68" height="68" rx="15" fill="url(#bg)"/>
-  <rect x=".5" y=".5" width="67" height="67" rx="14.5" fill="none" stroke="#fff" stroke-opacity=".15"/>
-  <path transform="translate(10 10) scale(1.5)" d="M9 26V6h8.2c4.3 0 7 2.3 7 6 0 2.8-1.6 4.8-4.2 5.6L24.6 26h-4.4l-4.1-8H13v8H9Zm4-11.4h3.9c2.2 0 3.3-1 3.3-2.6S19.1 9.4 16.9 9.4H13v5.2Z" fill="url(#r)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>.m{fill:#000;stroke:#000}@media (prefers-color-scheme:dark){.m{fill:#fff;stroke:#fff}}</style>
+  <mask id="neige">
+    <rect width="64" height="64" fill="#fff"/>
+    <polyline points="28.5,24 32.6,19.6 36,23.6 39.4,19.8 44.5,24.5" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </mask>
+  <path class="m" mask="url(#neige)" stroke-width="3" stroke-linejoin="round" d="M5 53 19.5 27.5 26.5 37 36 10 59 53Z"/>
 </svg>
