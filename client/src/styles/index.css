@@ -1,0 +1,879 @@
+@import "tailwindcss";
+
+/* ─── Tokens macOS / identité Ressane ─────────────────────────────── */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Roboto Mono Variable", "Roboto Mono", "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  --color-night-950: #070c17;
+  --color-night-900: #0b1220;
+  --color-night-800: #0f172a;
+  --color-night-700: #111d30;
+  --color-surface: #364152;
+  /* v1.10 — accent configurable (jetons --accent* posés sur :root[data-accent], plus bas). */
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-fill);
+  --color-accent-soft: var(--accent-text);
+  --color-rose: #ff005e;
+  --color-available: #22c55e;
+  --color-traffic-close: #ff5f57;
+  --color-traffic-min: #febc2e;
+  --color-traffic-max: #28c840;
+
+  /* Surfaces « mode sombre » macOS (gris neutres, pas de teinte). */
+  --color-mac-window: #1e1e1e;
+  --color-mac-toolbar: #2a2a2a;
+  --color-mac-sidebar: rgb(44 44 46 / 0.78);
+  --color-mac-control: rgb(255 255 255 / 0.08);
+  --color-mac-separator: rgb(255 255 255 / 0.09);
+  /* Teinte vive (sélection non textuelle, curseurs, bascules, focus) et fond plein porteur de texte (≥ 4,5:1). */
+  --color-mac-blue: var(--accent);
+  --color-mac-accent: var(--accent-fill);
+  --color-mac-label: rgb(255 255 255 / 0.85);
+  --color-mac-secondary: rgb(235 235 245 / 0.6);
+  --color-mac-tertiary: rgb(235 235 245 / 0.3);
+  /* v1.6 — surfaces redéfinies en mode clair (voir [data-theme="light"] plus bas). */
+  --color-mac-elevated: #2c2c2e;
+  --color-mac-pane: #232323;
+  --color-mac-canvas: #262626;
+  --color-mac-bubble: #3a3a3c;
+  --color-mac-segment: #636366;
+  --color-mac-button: rgb(90 90 94 / 0.7);
+  --color-mac-traffic-idle: #4e4e50;
+  --color-mac-edge: rgb(0 0 0 / 0.45);
+  --color-mac-hairline: rgb(255 255 255 / 0.12);
+  --color-mac-glass: rgb(40 40 42 / 0.6);
+  --color-mac-glass-strong: rgb(36 36 38 / 0.72);
+
+  --radius-window: 10px;
+  --shadow-window:
+    0 0 0 0.5px rgb(0 0 0 / 0.85), inset 0 0 0 0.5px rgb(255 255 255 / 0.13), 0 28px 70px -8px rgb(0 0 0 / 0.55),
+    0 10px 24px -6px rgb(0 0 0 / 0.35);
+  --shadow-window-inactive:
+    0 0 0 0.5px rgb(0 0 0 / 0.7), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 16px 40px -8px rgb(0 0 0 / 0.4);
+  --shadow-menu: 0 0 0 0.5px rgb(0 0 0 / 0.8), inset 0 0 0 0.5px rgb(255 255 255 / 0.16), 0 12px 32px rgb(0 0 0 / 0.38);
+  --shadow-dock:
+    0 0 0 0.5px rgb(0 0 0 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 10px 30px -6px rgb(0 0 0 / 0.45);
+}
+
+/* Verre dépoli : fenêtres, barre de menus, Dock, menus. */
+@utility glass {
+  background-color: rgb(from var(--color-mac-glass) r g b / min(1, calc(alpha* var(--mat-k, 1))));
+  backdrop-filter: blur(calc(40px * var(--mat-blur-k, 1))) saturate(180%);
+  -webkit-backdrop-filter: blur(calc(40px * var(--mat-blur-k, 1))) saturate(180%);
+}
+
+/* Barre de menus (Sonoma) : quasi transparente sur le fond d'écran. */
+@utility glass-menubar {
+  background-color: rgb(from rgb(0 0 0 / 0.22) r g b / min(1, calc(alpha* var(--mat-k, 1))));
+  backdrop-filter: blur(calc(50px * var(--mat-blur-k, 1))) saturate(160%);
+  -webkit-backdrop-filter: blur(calc(50px * var(--mat-blur-k, 1))) saturate(160%);
+}
+
+/* Dock : verre clair translucide. */
+@utility glass-dock {
+  background-color: rgb(from rgb(80 80 84 / 0.32) r g b / min(1, calc(alpha* var(--mat-k, 1))));
+  backdrop-filter: blur(calc(36px * var(--mat-blur-k, 1))) saturate(180%);
+  -webkit-backdrop-filter: blur(calc(36px * var(--mat-blur-k, 1))) saturate(180%);
+}
+
+/* Fenêtres : fond opaque gris macOS (le flou reste réservé aux barres latérales). */
+@utility glass-window {
+  background-color: var(--color-mac-window);
+}
+
+/* Menus déroulants, Spotlight, Centre de contrôle. */
+@utility glass-strong {
+  background-color: rgb(from var(--color-mac-glass-strong) r g b / min(1, calc(alpha* var(--mat-k, 1))));
+  backdrop-filter: blur(calc(50px * var(--mat-blur-k, 1))) saturate(190%);
+  -webkit-backdrop-filter: blur(calc(50px * var(--mat-blur-k, 1))) saturate(190%);
+}
+
+/* Barre latérale translucide (Finder, Réglages Système, Notes…). */
+@utility mac-sidebar {
+  background-color: rgb(from var(--color-mac-sidebar) r g b / min(1, calc(alpha* var(--mat-k, 1))));
+  backdrop-filter: blur(calc(40px * var(--mat-blur-k, 1))) saturate(180%);
+  -webkit-backdrop-filter: blur(calc(40px * var(--mat-blur-k, 1))) saturate(180%);
+}
+
+@utility glass-light {
+  background-color: rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+@utility hairline {
+  box-shadow: inset 0 0 0 0.5px var(--color-mac-hairline);
+}
+
+/* Texte posé directement sur le fond d'écran (accueil du bureau) : halo sombre flou, sans fond visible,
+   pour garder un contraste AA sur un fond clair comme sombre. */
+@utility text-halo {
+  color: #fff;
+  text-shadow:
+    0 0 1px rgb(0 0 0 / 0.85),
+    0 1px 2px rgb(0 0 0 / 0.85),
+    0 0 4px rgb(0 0 0 / 0.75),
+    0 0 10px rgb(0 0 0 / 0.6),
+    0 0 20px rgb(0 0 0 / 0.5),
+    0 0 36px rgb(0 0 0 / 0.4);
+}
+
+/* Panneau verre du texte d'accueil : voile assez sombre pour un blanc ≥ 4,5:1 même sur un fond blanc. */
+/* Badge techno : couleurs posées en variables par <TechBadge>, variante claire sous data-theme="light". */
+@utility tech-badge {
+  --tech-icon-current: var(--tech-icon);
+  color: var(--tech-fg);
+  background-color: var(--tech-bg);
+}
+[data-theme="light"] .tech-badge,
+[data-paper] .tech-badge {
+  --tech-icon-current: var(--tech-icon-light);
+  color: var(--tech-fg-light);
+  background-color: var(--tech-bg-light);
+}
+
+@utility headline-glass {
+  background-color: rgb(22 22 24 / 0.62);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+/* ─── Base ────────────────────────────────────────────────────────── */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    background-color: #0b1220;
+    color: rgb(255 255 255 / 0.92);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  /* Couleur de surlignage (v1.11, theme.highlightColor) : --highlight, défaut = l'accent. */
+  ::selection {
+    background-color: color-mix(in srgb, var(--highlight, var(--accent)) 45%, transparent);
+  }
+
+  /* Anneau de focus bleu façon macOS. */
+  :focus-visible {
+    outline: 3px solid rgb(10 132 255 / 0.6);
+    outline-offset: 1px;
+  }
+
+  /* (v1.11, F62) Tout élément cliquable affiche la main ; désactivé → flèche. */
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="option"],
+    [role="slider"],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    input[type="color"],
+    input[type="file"],
+    input[type="submit"],
+    input[type="button"]
+  ) {
+    cursor: pointer;
+  }
+  :where(button, select, input, [role="button"], [role="radio"], [role="switch"], [role="tab"]):is(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+    cursor: default;
+  }
+
+  a,
+  [role="button"],
+  button:not(:disabled) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+}
+
+/* Masqué visuellement mais lisible par les lecteurs d'écran. */
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Pot de miel du formulaire de contact : invisible pour les humains. */
+/* Icônes du bureau : remplissage en colonnes depuis la droite, comme le Finder. */
+.desktop-icons {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 112px);
+  direction: rtl;
+}
+.desktop-icons > * {
+  direction: ltr;
+}
+
+.hp-field {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ─── Rendu Markdown (blog, projets, notes) ───────────────────────── */
+.prose-mac {
+  color: rgb(255 255 255 / 0.84);
+  line-height: 1.7;
+  font-size: 15px;
+  user-select: text;
+}
+.prose-mac > * + * {
+  margin-top: 0.9em;
+}
+.prose-mac h1,
+.prose-mac h2,
+.prose-mac h3,
+.prose-mac h4 {
+  color: white;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin-top: 1.6em;
+}
+.prose-mac h1 {
+  font-size: 1.75em;
+}
+.prose-mac h2 {
+  font-size: 1.4em;
+}
+.prose-mac h3 {
+  font-size: 1.15em;
+}
+.prose-mac a {
+  color: var(--color-accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgb(96 165 250 / 0.4);
+}
+.prose-mac a:hover {
+  text-decoration-color: currentColor;
+}
+.prose-mac ul,
+.prose-mac ol {
+  padding-left: 1.4em;
+}
+.prose-mac ul {
+  list-style: disc;
+}
+.prose-mac ol {
+  list-style: decimal;
+}
+.prose-mac li + li {
+  margin-top: 0.3em;
+}
+.prose-mac li::marker {
+  color: rgb(255 255 255 / 0.4);
+}
+.prose-mac blockquote {
+  border-left: 3px solid rgb(59 130 246 / 0.6);
+  padding-left: 1em;
+  color: rgb(255 255 255 / 0.7);
+  font-style: italic;
+}
+.prose-mac code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: rgb(255 255 255 / 0.08);
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+}
+.prose-mac pre {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: rgb(0 0 0 / 0.35);
+  border: 0.5px solid rgb(255 255 255 / 0.1);
+  border-radius: 10px;
+  padding: 1em 1.1em;
+  overflow-x: auto;
+  line-height: 1.55;
+}
+.prose-mac pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+.prose-mac img {
+  border-radius: 10px;
+  max-width: 100%;
+  height: auto;
+}
+.prose-mac hr {
+  border: none;
+  border-top: 0.5px solid rgb(255 255 255 / 0.15);
+  margin: 2em 0;
+}
+.prose-mac table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.prose-mac th,
+.prose-mac td {
+  border-bottom: 0.5px solid rgb(255 255 255 / 0.12);
+  padding: 0.5em 0.6em;
+  text-align: left;
+}
+.prose-mac th {
+  color: white;
+  font-weight: 600;
+}
+.prose-mac input[type="checkbox"] {
+  margin-right: 0.4em;
+}
+.prose-sm {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* react-rnd : les poignées de redimensionnement restent au-dessus du contenu. */
+.window-resize-handle {
+  z-index: 5;
+}
+
+/* ─── Mode clair (v1.6) ───────────────────────────────────────────────
+ * Posé sur les fenêtres, menus, Spotlight et Centre de contrôle (jamais sur le bureau lui-même).
+ * `--color-white` devient le noir des libellés macOS : `text-white/60` = libellé secondaire, `bg-white/10` = survol.
+ * Les zones colorées (sélection bleue, boutons, pastilles rouges) gardent un vrai blanc.
+ */
+[data-theme="light"] {
+  --color-white: #000;
+  --color-mac-window: #ffffff;
+  --color-mac-toolbar: #f6f6f6;
+  --color-mac-sidebar: rgb(236 236 238 / 0.82);
+  --color-mac-control: rgb(0 0 0 / 0.05);
+  --color-mac-separator: rgb(0 0 0 / 0.1);
+  --color-mac-label: rgb(0 0 0 / 0.85);
+  --color-mac-secondary: rgb(60 60 67 / 0.72);
+  --color-mac-tertiary: rgb(60 60 67 / 0.3);
+  --color-mac-elevated: #f2f2f4;
+  --color-mac-pane: #f7f7f7;
+  --color-mac-canvas: #e6e6e8;
+  --color-mac-bubble: #e9e9eb;
+  --color-mac-segment: #ffffff;
+  --color-mac-button: #ffffff;
+  --color-mac-traffic-idle: #d9d9db;
+  --color-mac-edge: rgb(0 0 0 / 0.1);
+  --color-mac-hairline: rgb(0 0 0 / 0.1);
+  --color-mac-glass: rgb(246 246 248 / 0.72);
+  --color-mac-glass-strong: rgb(244 244 246 / 0.8);
+  --shadow-window: 0 0 0 0.5px rgb(0 0 0 / 0.22), 0 28px 70px -8px rgb(0 0 0 / 0.3), 0 10px 24px -6px rgb(0 0 0 / 0.18);
+  --shadow-window-inactive: 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 16px 40px -8px rgb(0 0 0 / 0.2);
+  --shadow-menu: 0 0 0 0.5px rgb(0 0 0 / 0.18), 0 12px 32px rgb(0 0 0 / 0.2);
+  color-scheme: light;
+}
+[data-theme="light"] :is(.bg-mac-blue, .bg-night-800, [class*="bg-[#ff453a]"], [class*="bg-[#e5484d]"]) {
+  --color-white: #fff;
+}
+/* Accents pensés pour fond sombre : version foncée en mode clair (≥ 4,5:1 sur blanc et sur leur fond teinté). */
+[data-theme="light"] .text-\[\#ff8a84\] {
+  color: #b42318;
+}
+[data-theme="light"] .text-\[\#4ade80\] {
+  color: #17692f;
+}
+[data-theme="light"] .text-\[\#fcd34d\] {
+  color: #7a5200;
+}
+[data-theme="light"] .text-\[\#ffd60a\] {
+  color: #8a5a00;
+}
+[data-theme="light"] :is(.text-\[\#ff8fb3\], .text-\[\#ff5c8a\]) {
+  color: #c0134f;
+}
+[data-theme="light"] .text-\[\#ff6b9a\] {
+  color: #a3123f;
+}
+[data-theme="light"] .text-violet-300 {
+  color: #5b21b6;
+}
+
+/* ─── Accent (v1.10, PLAN §1 octies) ─────────────────────────────────
+ * -l / -d : valeurs claire / sombre. --accent et --accent-text suivent le thème de la surface (data-theme) ;
+ * le bureau et les surfaces sans data-theme sont sombres. Contrastes AA calculés dans PLAN §1 octies.
+ */
+:root,
+:root[data-accent="orange"] {
+  --accent-l: #ff9500;
+  --accent-d: #ff9f0a;
+  --accent-fill: #c2410c;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #b33c0b;
+  --accent-text-d: #ff9f0a;
+}
+:root[data-accent="blue"] {
+  --accent-l: #007aff;
+  --accent-d: #0a84ff;
+  --accent-fill: #0064d1;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #0064d1;
+  --accent-text-d: #0a84ff;
+}
+:root[data-accent="purple"] {
+  --accent-l: #af52de;
+  --accent-d: #bf5af2;
+  --accent-fill: #8e3bbe;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #8e3bbe;
+  --accent-text-d: #bf5af2;
+}
+:root[data-accent="pink"] {
+  --accent-l: #ff2d55;
+  --accent-d: #ff375f;
+  --accent-fill: #c8193f;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #c8193f;
+  --accent-text-d: #ff375f;
+}
+:root[data-accent="red"] {
+  --accent-l: #ff3b30;
+  --accent-d: #ff453a;
+  --accent-fill: #c9241b;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #c9241b;
+  --accent-text-d: #ff453a;
+}
+:root[data-accent="yellow"] {
+  --accent-l: #ffcc00;
+  --accent-d: #ffd60a;
+  --accent-fill: #ffcc00;
+  --accent-on-fill: #1d1d1f;
+  --accent-text-l: #8a6a00;
+  --accent-text-d: #ffd60a;
+}
+:root[data-accent="green"] {
+  --accent-l: #28cd41;
+  --accent-d: #32d74b;
+  --accent-fill: #1e7f33;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #1e7f33;
+  --accent-text-d: #32d74b;
+}
+:root[data-accent="graphite"] {
+  --accent-l: #8e8e93;
+  --accent-d: #98989d;
+  --accent-fill: #5e5e63;
+  --accent-on-fill: #ffffff;
+  --accent-text-l: #5e5e63;
+  --accent-text-d: #98989d;
+}
+/* Les variables dérivées sont redéclarées à chaque changement de thème : une var() se résout là où elle est posée. */
+:root,
+[data-theme="dark"] {
+  --accent: var(--accent-d);
+  --accent-text: var(--accent-text-d);
+  --color-mac-blue: var(--accent);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-text);
+}
+[data-theme="light"] {
+  --accent: var(--accent-l);
+  --accent-text: var(--accent-text-l);
+  --color-mac-blue: var(--accent);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-text);
+}
+/* Texte et icônes posés sur un fond d'accent plein : couleur dédiée (sombre pour le jaune). */
+:is(.bg-mac-accent, .to-mac-accent, .hover\:bg-mac-accent:hover, .focus\:bg-mac-accent:focus) {
+  --color-white: var(--accent-on-fill);
+  color: var(--accent-on-fill);
+}
+.text-mac-accent {
+  color: var(--accent-text);
+}
+
+/* Retour au sombre à l'intérieur d'une fenêtre claire (Terminal). */
+[data-theme="dark"] {
+  --color-white: #fff;
+  --color-mac-window: #1e1e1e;
+  --color-mac-toolbar: #2a2a2a;
+  --color-mac-hairline: rgb(255 255 255 / 0.12);
+  color-scheme: dark;
+}
+
+/* Curseurs du lecteur Musique (progression, volume) : piste fine, pastille blanche au survol/focus. */
+/* Curseurs de Musique : zone de toucher haute (24 px, 44 px en mobile), piste visuelle de 4 px (--track). */
+.music-slider {
+  height: 24px;
+  background: transparent;
+}
+[data-mobile-screen] .music-slider {
+  height: 44px;
+}
+.music-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--track);
+}
+.music-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--track);
+}
+.music-slider::-webkit-slider-thumb {
+  margin-top: -4px;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+.music-slider:hover::-webkit-slider-thumb,
+.music-slider:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+.music-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+}
+.music-slider:focus-visible {
+  outline: 2px solid #2fd16b;
+  outline-offset: 4px;
+}
+
+/* Effets du Terminal (API v1.7.2, animations/effects) — désactivés ou atténués en reduced-motion par le composant. */
+@keyframes fx-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-8px, 3px) rotate(-0.4deg);
+  }
+  40% {
+    transform: translate(7px, -4px) rotate(0.4deg);
+  }
+  60% {
+    transform: translate(-5px, 4px);
+  }
+  80% {
+    transform: translate(5px, -2px);
+  }
+}
+html.fx-shake body {
+  animation: fx-shake 0.35s ease-in-out infinite;
+}
+html.fx-invert {
+  filter: invert(1) hue-rotate(180deg);
+}
+@keyframes fx-rainbow {
+  from {
+    filter: hue-rotate(0deg) saturate(1.4);
+  }
+  to {
+    filter: hue-rotate(360deg) saturate(1.4);
+  }
+}
+html.fx-rainbow body {
+  animation: fx-rainbow 1.6s linear infinite;
+}
+.fx-crt {
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.55) 100%);
+  animation: fx-flicker 0.12s steps(2) infinite;
+  mix-blend-mode: multiply;
+}
+@keyframes fx-flicker {
+  50% {
+    opacity: 0.85;
+  }
+}
+@keyframes fx-fade {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fx-fade {
+  animation: fx-fade 0.9s ease-out forwards;
+}
+/* v1.10 — pluie d'emoji (chute + rotation légère) et apparition du message plein écran. */
+@keyframes fx-emoji-fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(115vh) rotate(200deg);
+    opacity: 0.9;
+  }
+}
+.fx-emoji-fall {
+  animation-name: fx-emoji-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes fx-appear {
+  from {
+    opacity: 0;
+  }
+}
+.fx-appear {
+  animation: fx-appear 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-appear {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.fx-shake body,
+  html.fx-rainbow body,
+  .fx-crt {
+    animation: none;
+  }
+}
+
+/* ─── Thème avancé (v1.11, API §6 quattuordecies) ─────────────────────
+ * Variables posées par applyTheme (store/settings.ts) : --mat-k (opacité relative des matériaux), --mat-blur-k (flou
+ * relatif), --radius-window, --font-scale ; attributs data-* sur <html>. Valeurs par défaut = rendu v1.10.
+ */
+/* Ombres des fenêtres : fenêtre active toujours plus marquée que les inactives. */
+:root[data-shadows="none"] :is(.shadow-window, .shadow-window-inactive) {
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.45);
+}
+:root[data-shadows="subtle"] .shadow-window {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.5),
+    0 10px 28px -8px rgb(0 0 0 / 0.35);
+}
+:root[data-shadows="subtle"] .shadow-window-inactive {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.4),
+    0 6px 16px -8px rgb(0 0 0 / 0.22);
+}
+:root[data-shadows="strong"] .shadow-window {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.9),
+    0 40px 100px -10px rgb(0 0 0 / 0.75),
+    0 16px 36px -8px rgb(0 0 0 / 0.5);
+}
+:root[data-shadows="strong"] .shadow-window-inactive {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.75),
+    0 22px 56px -10px rgb(0 0 0 / 0.5);
+}
+/* Réduire la transparence : matériaux opaques, sans flou (réglage ou préférence système). */
+:root[data-reduce-transparency] {
+  --mat-k: 100;
+  --mat-blur-k: 0;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --mat-k: 100;
+    --mat-blur-k: 0;
+  }
+}
+/* Augmenter le contraste : bordures et libellés secondaires renforcés (réglage ou préférence système). */
+:root[data-increase-contrast],
+:root[data-increase-contrast] [data-theme="dark"] {
+  --color-mac-hairline: rgb(255 255 255 / 0.4);
+  --color-mac-separator: rgb(255 255 255 / 0.3);
+  --color-mac-edge: rgb(255 255 255 / 0.35);
+  --color-mac-secondary: rgb(235 235 245 / 0.82);
+}
+:root[data-increase-contrast] [data-theme="light"] {
+  --color-mac-hairline: rgb(0 0 0 / 0.45);
+  --color-mac-separator: rgb(0 0 0 / 0.35);
+  --color-mac-edge: rgb(0 0 0 / 0.4);
+  --color-mac-secondary: rgb(0 0 0 / 0.8);
+}
+:root[data-increase-contrast] :is(.shadow-window, .shadow-window-inactive) {
+  outline: 1px solid rgb(255 255 255 / 0.45);
+}
+:root[data-increase-contrast] [data-theme="light"]:is(.shadow-window, .shadow-window-inactive) {
+  outline-color: rgb(0 0 0 / 0.55);
+}
+/* Réduire les animations (le moteur framer-motion est réglé par MotionConfig) : transitions CSS coupées. */
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+}
+/* Barre de menus opaque. */
+:root[data-menubar="opaque"] .glass-menubar {
+  background-color: #1c1c1e;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* Feux graphite (fenêtre active) ; les inactifs restent gris clair. */
+:root[data-traffic="graphite"] .traffic-lights[data-active="true"] > button:not(:disabled) {
+  background-color: #8e8e93;
+  box-shadow: inset 0 0 0 0.5px #6e6e73;
+}
+/* Taille du texte des fenêtres (le contenu est agrandi, la barre de titre et le bureau ne bougent pas). */
+.window-content {
+  zoom: var(--font-scale, 1);
+}
+/* Couleur de surlignage (sélection de texte). */
+:root[data-highlight="orange"] {
+  --highlight: #ff9f0a;
+}
+:root[data-highlight="blue"] {
+  --highlight: #0a84ff;
+}
+:root[data-highlight="purple"] {
+  --highlight: #bf5af2;
+}
+:root[data-highlight="pink"] {
+  --highlight: #ff375f;
+}
+:root[data-highlight="red"] {
+  --highlight: #ff453a;
+}
+:root[data-highlight="yellow"] {
+  --highlight: #ffd60a;
+}
+:root[data-highlight="green"] {
+  --highlight: #32d74b;
+}
+:root[data-highlight="graphite"] {
+  --highlight: #98989d;
+}
+/* Grand curseur (dessin original : flèche et main simplifiées, 2× la taille). */
+:root[data-large-cursor],
+:root[data-large-cursor] * {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 22 22'%3E%3Cpath d='M3 1.5v16.2l4-3.8 2.6 6 2.7-1.2-2.6-5.9h5.6z' fill='%23000' stroke='%23fff' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E")
+      6 3,
+    default;
+}
+:root[data-large-cursor]
+  :where(
+    a[href],
+    button:not(:disabled),
+    summary,
+    select,
+    label[for],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role^="menuitem"],
+    [role="option"],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"]
+  ) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 22 22'%3E%3Cpath d='M8 2.2c.9 0 1.6.7 1.6 1.6v6.1l.7-.1V8.4c0-.9.7-1.5 1.5-1.5s1.5.6 1.5 1.5v1.3l.6-.1c.1-.8.7-1.3 1.5-1.3.8 0 1.4.6 1.4 1.4v1.2c.2-.6.8-1 1.4-1 .8 0 1.4.6 1.4 1.4V16c0 3-2.4 5-5.3 5h-2c-1.8 0-3.2-.8-4.2-2.3L3.3 13c-.4-.7-.2-1.6.5-2 .6-.4 1.4-.2 1.9.3l.7.9V3.8c0-.9.7-1.6 1.6-1.6z' fill='%23fff' stroke='%23000' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E")
+      14 4,
+    pointer;
+}
+:root[data-large-cursor]
+  :where(
+    input:not([type]),
+    input[type="text"],
+    input[type="search"],
+    input[type="email"],
+    input[type="url"],
+    input[type="password"],
+    textarea,
+    [contenteditable="true"]
+  ) {
+  cursor: text;
+}
+
+/* Curseur façon Réglages Système (v1.11) : piste fine remplie d'accent jusqu'à la valeur (--fill), pastille blanche. */
+.mac-slider {
+  appearance: none;
+  height: 20px;
+  background: transparent;
+}
+.mac-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgb(255 255 255 / 0.16) var(--fill, 50%));
+}
+.mac-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgb(255 255 255 / 0.16) var(--fill, 50%));
+}
+.mac-slider::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0.5px 0 rgb(0 0 0 / 0.1),
+    0 1px 3px rgb(0 0 0 / 0.45);
+}
+.mac-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+.mac-slider:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+[data-theme="light"] .mac-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgb(0 0 0 / 0.12) var(--fill, 50%));
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><linearGradient id="bin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f6fa"/><stop offset="1" stop-color="#9aa3b2"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+<clipPath id="c"><path d="M27 28h46l-5.5 57a5 5 0 0 1-5 4.5h-25a5 5 0 0 1-5-4.5Z"/></clipPath></defs>
+<path d="M27 28h46l-5.5 57a5 5 0 0 1-5 4.5h-25a5 5 0 0 1-5-4.5Z" fill="url(#glass)" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>
+<g clip-path="url(#c)"><path d="M31.00 30 L34.00 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M35.75 30 L38.10 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M40.50 30 L42.20 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M45.25 30 L46.30 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M50.00 30 L50.40 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M54.75 30 L54.50 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M59.50 30 L58.60 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M64.25 30 L62.70 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M69.00 30 L66.80 86" stroke="#fff" stroke-opacity=".28" stroke-width=".9"/><path d="M24 50h52M24 70h52" stroke="#fff" stroke-opacity=".22" stroke-width=".9"/></g>
+<ellipse cx="50" cy="28" rx="24.5" ry="4.2" fill="#e9edf3" fill-opacity=".9" stroke="#fff" stroke-width="1"/>
+<ellipse cx="50" cy="28" rx="21" ry="2.6" fill="#7d8594" fill-opacity=".55"/>
+</svg>

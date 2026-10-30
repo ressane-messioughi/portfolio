@@ -1,0 +1,45 @@
+# Dépendances
+node_modules/
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Environnement (ne jamais commiter de secrets)
+.env
+.env.*
+!.env.example
+
+# Base SQLite et images téléversées
+server/data/
+server/uploads/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / éditeurs
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+backups/
+.env.dev
+
+# Divers locaux
+shots/
+.claude/settings.local.json
+.claude/worktrees/
+sauvegardes/

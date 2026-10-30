@@ -1,0 +1,57 @@
+/* Habillage macOS des cartes MapLibre (Plans, Terre, MapPicker). Feuille chargée avec les apps (lazy). */
+.mac-map .maplibregl-canvas {
+  outline: none;
+}
+.mac-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.mac-map .maplibregl-ctrl-attrib {
+  margin: 0 0 6px 8px !important;
+  border-radius: 6px;
+  background: rgb(30 30 32 / 0.72) !important;
+  backdrop-filter: blur(12px);
+  padding: 2px 7px;
+  font:
+    500 10.5px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "Inter Variable",
+    Inter,
+    sans-serif;
+  color: rgb(255 255 255 / 0.85);
+}
+.mac-map .maplibregl-ctrl-attrib a {
+  color: rgb(255 255 255 / 0.95);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.mac-map .maplibregl-ctrl-attrib-button {
+  cursor: pointer;
+}
+.mac-map .maplibregl-popup-content {
+  padding: 0;
+  border-radius: 12px;
+  background: rgb(44 44 46 / 0.92);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 0.18),
+    0 12px 32px rgb(0 0 0 / 0.45);
+  color: rgb(255 255 255 / 0.9);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter Variable", Inter, sans-serif;
+}
+.mac-map .maplibregl-popup-tip {
+  border-top-color: rgb(44 44 46 / 0.92) !important;
+  border-bottom-color: rgb(44 44 46 / 0.92) !important;
+}
+.mac-map .maplibregl-marker {
+  cursor: pointer;
+}
+/* Écrans tactiles : zone de toucher de 44 px de haut pour les liens d'attribution (sans changer la mise en page). */
+@media (pointer: coarse) {
+  .mac-map .maplibregl-ctrl-attrib a {
+    display: inline-block;
+    padding: 16px 0;
+    margin: -16px 0;
+  }
+}

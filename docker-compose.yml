@@ -1,0 +1,56 @@
+# Portfolio « bureau macOS » — production (docs/HANDOFF.md « Déploiement Docker »).
+# Nginx tourne sur l'hôte (docs/deploy/nginx.conf) et joint l'API sur 127.0.0.1:3001.
+# Secrets : fichier .env.production HORS image (modèle : .env.example), jamais commité.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ressane-portfolio:latest
+    container_name: ressane-portfolio
+    restart: unless-stopped
+    init: true # tini : transmet SIGTERM au serveur (arrêt propre)
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      SERVE_CLIENT: "true"
+      PORT: "3001"
+      DATABASE_PATH: /data/portfolio.db
+      UPLOAD_DIR: /uploads
+      # Audit S-08 : X-Forwarded-For accepté seulement depuis le réseau interne ci-dessous
+      # (passerelle 172.30.0.1 = Nginx de l'hôte via le port publié). Jamais "true".
+      TRUST_PROXY: "loopback,172.30.0.0/24"
+    ports:
+      - "127.0.0.1:3001:3001" # jamais 0.0.0.0 : seul Nginx (hôte) y accède
+    volumes:
+      - portfolio-data:/data # SQLite + -wal/-shm
+      - portfolio-uploads:/uploads
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m # sharp sur une image de 40 Mpx
+    cpus: 1.5
+    pids_limit: 200
+    networks:
+      - portfolio
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+networks:
+  portfolio:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  portfolio-data:
+  portfolio-uploads:

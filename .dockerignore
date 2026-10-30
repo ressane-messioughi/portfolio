@@ -1,0 +1,37 @@
+# Secrets (audit §4.4) — jamais dans le contexte de build
+.env
+.env.*
+!.env.example
+
+# Dépendances et builds locaux (reconstruits dans l'image)
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Données locales
+server/data
+server/uploads
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+**/uploads
+
+# Hors image
+tests
+test-results
+playwright-report
+blob-report
+coverage
+shots
+docs
+.claude
+*.log
+.DS_Store
+.git
+.vscode
+.idea
+Dockerfile
+docker-compose*.yml
+.dockerignore
+backups
