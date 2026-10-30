@@ -136,7 +136,7 @@ function MobileDock({ layout }: { layout: HomeLayout }) {
 
 /** Écran d'accueil : texte d'accueil, pages d'icônes balayables (scroll-snap natif), points, Dock. */
 export const HomeScreen = memo(function HomeScreen({
-  layout,
+  layout: baseLayout,
   onPageAnnounce,
 }: {
   layout: HomeLayout;
@@ -144,6 +144,27 @@ export const HomeScreen = memo(function HomeScreen({
 }) {
   const authenticated = useIsAuthenticated();
   const badges = useBadges();
+  // Rangées réelles : la hauteur estimée de layout.ts ignore la carte d'accueil (titre + CV) et la barre de Safari ;
+  // on mesure la zone des pages pour qu'aucune rangée d'icônes ne soit coupée.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [gridHeight, setGridHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const measure = () => setGridHeight(el.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const layout = useMemo(() => {
+    if (!gridHeight) return baseLayout;
+    const tabletForm = baseLayout.form === "tablet";
+    const rowMin = baseLayout.icon + (tabletForm ? 40 : 30) + (tabletForm ? 8 : 4);
+    const rows = Math.max(1, Math.min(6, Math.floor((gridHeight - (tabletForm ? 24 : 12)) / rowMin)));
+    if (rows === baseLayout.rows) return baseLayout;
+    return { ...baseLayout, rows, widgets: rows >= 3 };
+  }, [baseLayout, gridHeight]);
   const visitors = useSettingsStore(
     (s) => s.settings.visitorWidget.enabled && s.settings.visitorWidget.ios && s.settings.analytics.enabled,
   );
@@ -151,7 +172,6 @@ export const HomeScreen = memo(function HomeScreen({
     () => buildPages(visibleApps(authenticated), layout, visitors),
     [authenticated, layout, visitors],
   );
-  const scroller = useRef<HTMLDivElement>(null);
   // Positions du défilement : 0 = Spotlight, 1…n = pages d'accueil, n + 1 = Bibliothèque d'apps. Départ : page 1.
   const last = pages.length + 1;
   const [current, setCurrent] = useState(1);

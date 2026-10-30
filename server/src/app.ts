@@ -20,6 +20,7 @@ import { createBlogService } from "./services/blog.service.js";
 import { createChatService } from "./services/chat.service.js";
 import { createContactService } from "./services/contact.service.js";
 import { createMailer, type Mailer } from "./services/mailer.js";
+import { requestContextMiddleware } from "./utils/requestContext.js";
 import { createProjectService } from "./services/project.service.js";
 import { createProspectService } from "./services/prospect.service.js";
 import { createSettingsService } from "./services/settings.service.js";
@@ -139,7 +140,7 @@ export function createApp({
   clientDist = CLIENT_DIST,
 }: AppDeps): express.Express {
   const logger = injectedLogger ?? createLogger(config);
-  const mailer = injectedMailer ?? createMailer(config.mail, logger);
+  const mailer = injectedMailer ?? createMailer(config.mail, logger, config.timezone);
 
   // v1.4 : le compte admin vit en base ; amorcé depuis ADMIN_* si la table est vide, ensuite la base fait foi.
   const admin = createAdminService(db, config.auth);
@@ -269,6 +270,8 @@ export function createApp({
   app.disable("x-powered-by");
   // Derrière Nginx : l'IP client vient de X-Forwarded-For (limites de débit). TRUST_PROXY, "loopback" par défaut.
   app.set("trust proxy", config.trustProxy);
+  // IP réelle, navigateur et heure de la requête, repris dans les e-mails de notification (bloc « Visiteur »).
+  app.use(requestContextMiddleware);
 
   app.use(
     helmet({

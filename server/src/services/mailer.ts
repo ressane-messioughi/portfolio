@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import nodemailer from "nodemailer";
 import type { Config } from "../config/env.js";
+import { createGeoLookup, type GeoLookup } from "../utils/geoip.js";
 import type { Logger } from "../utils/logger.js";
 import { SERVER_ROOT } from "../utils/paths.js";
+import { currentRequestMeta, type RequestMeta } from "../utils/requestContext.js";
 
 export type MailAttachment = { filename: string; path: string; cid: string };
 
@@ -21,9 +23,12 @@ export type Mailer = {
   send(message: MailMessage): Promise<void>;
 };
 
-const LOGO_PATH = path.join(SERVER_ROOT, "assets", "email-ressane.png");
+const LOGO_PATH = path.join(SERVER_ROOT, "assets", "email-mountain.png");
+const LOGO_CID = "rmosx-logo";
+/** Emplacement du bloc « Visiteur » (IP, heure, localisation), rempli à l'envoi depuis le contexte de la requête. */
+const VISITOR_SLOT = "<!--rmosx:visiteur-->";
 
-export function createMailer(mail: Config["mail"], logger?: Logger): Mailer {
+export function createMailer(mail: Config["mail"], logger?: Logger, timezone = "Europe/Paris"): Mailer {
   if (!mail.enabled || !mail.host || !mail.to) {
     return {
       enabled: false,
@@ -39,18 +44,26 @@ export function createMailer(mail: Config["mail"], logger?: Logger): Mailer {
   });
   const to = mail.to;
   const from = mail.from ?? mail.user ?? to;
+  const geo = createGeoLookup(mail.geoipDbPath);
+  const hasLogo = fs.existsSync(LOGO_PATH);
 
   return {
     enabled: true,
     send: async (message) => {
+      const meta = currentRequestMeta();
+      const html = message.html.replace(VISITOR_SLOT, meta ? visitorBlock(meta, geo, timezone) : "");
+      const text = meta ? `${message.text}\n\n${visitorText(meta, geo, timezone)}` : message.text;
       await transporter.sendMail({
         from,
         to,
         subject: message.subject,
-        text: message.text,
-        html: message.html,
+        text,
+        html,
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
-        ...(message.attachments ? { attachments: message.attachments } : {}),
+        attachments: [
+          ...(message.attachments ?? []),
+          ...(hasLogo && html.includes(`cid:${LOGO_CID}`) ? [{ filename: "rm-osx.png", path: LOGO_PATH, cid: LOGO_CID }] : []),
+        ],
       });
       logger?.info({ subject: message.subject }, "e-mail envoyé");
     },
@@ -66,45 +79,142 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-/** Gabarit de l'e-mail « Nouveau message reçu » repris de PORTFOLIO-V2 (valeurs échappées). */
-export function buildContactEmail(input: { email: string; subject: string; message: string }): MailMessage {
-  const safeSubject = escapeHtml(input.subject);
-  const safeEmail = escapeHtml(input.email);
-  const safeMessage = escapeHtml(input.message).replaceAll("\n", "<br>");
+// ── Gabarit RM-OSX : fenêtre macOS sombre, accent orange, une colonne qui s'adapte à l'iPhone ──
+
+const FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const C = {
+  page: "#0b0b0f",
+  window: "#1c1c1e",
+  bar: "#2c2c2e",
+  line: "#3a3a3c",
+  card: "#242426",
+  text: "#f5f5f7",
+  muted: "#a1a1a6",
+  accent: "#ff9500",
+};
+
+type Row = { label: string; value: string };
+
+function rowsTable(rows: Row[]): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:${C.card};border:1px solid ${C.line};border-radius:12px;">
+${rows
+  .map(
+    (r, i) => `<tr><td style="padding:12px 16px;${i ? `border-top:1px solid ${C.line};` : ""}font:13px/1.4 ${FONT};color:${C.muted};width:38%;vertical-align:top;">${r.label}</td>
+<td style="padding:12px 16px;${i ? `border-top:1px solid ${C.line};` : ""}font:14px/1.4 ${FONT};color:${C.text};word-break:break-word;">${r.value}</td></tr>`,
+  )
+  .join("\n")}
+</table>`;
+}
+
+function button(label: string, href: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto 0;"><tr>
+<td style="border-radius:999px;background:${C.accent};background-image:linear-gradient(180deg,#ffab3d,#ff8a00);">
+<a href="${escapeHtml(href)}" style="display:inline-block;padding:13px 26px;font:600 15px/1 ${FONT};color:#1c1c1e;text-decoration:none;border-radius:999px;">${label}</a>
+</td></tr></table>`;
+}
+
+/** Fenêtre RM-OSX : barre de titre avec les trois pastilles, logo montagne, titre, contenu, bloc visiteur, pied. */
+function layout(input: { appName: string; title: string; subtitle?: string; body: string }): string {
   const year = new Date().getFullYear();
-  const hasLogo = fs.existsSync(LOGO_PATH);
+  return `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+<title>${input.title}</title>
+<style>@media (max-width:620px){.rm-pad{padding:22px 18px!important}.rm-outer{padding:12px 8px!important}.rm-title{font-size:21px!important}}</style>
+</head>
+<body style="margin:0;padding:0;background:${C.page};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};"><tr><td class="rm-outer" align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.window};border:1px solid ${C.line};border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.55);">
+<tr><td style="background:${C.bar};border-bottom:1px solid ${C.line};padding:10px 14px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="60" style="font-size:0;line-height:0;white-space:nowrap;">
+<span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:#ff5f57;margin-right:7px;"></span><span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:#febc2e;margin-right:7px;"></span><span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:#28c840;"></span>
+</td>
+<td align="center" style="font:600 13px/1 ${FONT};color:${C.muted};">${input.appName}</td>
+<td width="60"></td>
+</tr></table>
+</td></tr>
+<tr><td class="rm-pad" style="padding:32px 36px 30px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<img src="cid:${LOGO_CID}" width="40" height="40" alt="RM-OSX" style="display:block;border:0;margin:0 auto 14px;">
+<div style="font:600 12px/1 ${FONT};letter-spacing:.14em;text-transform:uppercase;color:${C.accent};margin-bottom:10px;">RM-OSX Portfolio</div>
+<h1 class="rm-title" style="margin:0;font:700 24px/1.25 ${FONT};color:${C.text};">${input.title}</h1>
+${input.subtitle ? `<p style="margin:8px 0 0;font:14px/1.5 ${FONT};color:${C.muted};">${input.subtitle}</p>` : ""}
+</td></tr></table>
+<div style="height:24px;line-height:24px;">&nbsp;</div>
+${input.body}
+${VISITOR_SLOT}
+</td></tr>
+<tr><td style="border-top:1px solid ${C.line};padding:16px 24px;text-align:center;font:12px/1.5 ${FONT};color:${C.muted};">
+© ${year} RM-OSX Portfolio · Messioughi Ressane — <a href="https://ressane.fr" style="color:${C.accent};text-decoration:none;">ressane.fr</a>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
 
-  const html = `
-<div style="font-family: Arial, sans-serif; padding: 20px; background: #111d30; border: 2px solid #2563eb; border-radius: 12px;">
-  <div style="max-width: 600px; margin: auto; background: #364153; padding: 40px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.08);">
-    ${hasLogo ? `<div style="text-align:center;"><img src="cid:logoressane" alt="Portfolio Ressane" style="max-width:220px;" /></div>` : ""}
-    <h2 style="color:#919db0; text-align:center; padding:10px; background-color:#111d30; border-radius:8px; font-style:italic; font-weight:bold;">
-      Nouveau message reçu
-    </h2>
-    <h2 style="color:#000; text-align:center; padding:10px; background-color:#fff; border-radius:8px;">
-      ${safeSubject}
-    </h2>
-    <p style="color:#111d30; text-align:center; padding:8px; margin:0 0 4px; background-color:#fff; border-radius:8px; font-size:14px;">
-      De : <a href="mailto:${safeEmail}" style="color:#2563eb;">${safeEmail}</a>
-    </p>
-    <div style="background:#fff; padding:20px; border-radius:8px; color:#000; text-align:left; font-size:16px; line-height:1.6; font-family: Arial, sans-serif;">
-      ${safeMessage}
-    </div>
-    <div style="text-align:center;">
-      <a href="https://ressane.fr" style="display:inline-block; margin-top:30px; padding:14px 24px; background:#111d30; color:white; text-decoration:none; border-radius:8px; font-weight:bold;">
-        Voir le portfolio
-      </a>
-    </div>
-    <p style="margin-top:40px; color:#fff; font-size:12px; text-align:center;">© ${year} Portfolio Ressane</p>
-  </div>
-</div>`;
+function messageCard(html: string): string {
+  return `<div style="margin-top:16px;background:${C.card};border:1px solid ${C.line};border-left:3px solid ${C.accent};border-radius:12px;padding:18px 20px;font:15px/1.6 ${FONT};color:${C.text};word-break:break-word;">${html}</div>`;
+}
 
+const ua = (raw: string) => {
+  const s = raw.toLowerCase();
+  const os = /iphone|ipad/.test(s) ? "iOS" : s.includes("android") ? "Android" : s.includes("mac os") ? "macOS" : s.includes("windows") ? "Windows" : s.includes("linux") ? "Linux" : "Système inconnu";
+  const browser = s.includes("edg/") ? "Edge" : s.includes("firefox") ? "Firefox" : s.includes("chrome") || s.includes("crios") ? "Chrome" : s.includes("safari") ? "Safari" : "Navigateur inconnu";
+  return `${browser} · ${os}`;
+};
+
+function visitorRows(meta: RequestMeta, geo: GeoLookup, timezone: string) {
+  const at = meta.at.toLocaleString("fr-FR", { timeZone: timezone, dateStyle: "full", timeStyle: "medium" });
+  const g = meta.ip ? geo(meta.ip) : null;
+  const place = g ? [g.city, g.region, g.country].filter(Boolean).join(", ") : "";
+  const coords = g && g.latitude !== null && g.longitude !== null ? { lat: g.latitude, lon: g.longitude } : null;
+  return { at, ip: meta.ip || "inconnue", place: place || "inconnue", coords, browser: meta.userAgent ? ua(meta.userAgent) : "inconnu" };
+}
+
+function visitorBlock(meta: RequestMeta, geo: GeoLookup, timezone: string): string {
+  const v = visitorRows(meta, geo, timezone);
+  const coords = v.coords
+    ? `<a href="https://www.openstreetmap.org/?mlat=${v.coords.lat}&amp;mlon=${v.coords.lon}#map=11/${v.coords.lat}/${v.coords.lon}" style="color:${C.accent};text-decoration:none;">${v.coords.lat.toFixed(3)}, ${v.coords.lon.toFixed(3)}</a>`
+    : "inconnues";
+  return `<div style="height:28px;line-height:28px;">&nbsp;</div>
+<div style="font:600 12px/1 ${FONT};letter-spacing:.1em;text-transform:uppercase;color:${C.muted};margin:0 0 10px 4px;">Visiteur</div>
+${rowsTable([
+  { label: "Date et heure", value: escapeHtml(v.at) },
+  { label: "Adresse IP", value: `<span style="font-family:ui-monospace,Menlo,Consolas,monospace;">${escapeHtml(v.ip)}</span>` },
+  { label: "Localisation", value: escapeHtml(v.place) },
+  { label: "Coordonnées", value: coords },
+  { label: "Navigateur", value: escapeHtml(v.browser) },
+])}
+<p style="margin:8px 4px 0;font:11px/1.4 ${FONT};color:#6e6e73;">Localisation approximative déduite de l'IP · IP Geolocation by DB-IP (CC BY 4.0)</p>`;
+}
+
+function visitorText(meta: RequestMeta, geo: GeoLookup, timezone: string): string {
+  const v = visitorRows(meta, geo, timezone);
+  return `— Visiteur —\nDate et heure : ${v.at}\nAdresse IP : ${v.ip}\nLocalisation : ${v.place}${v.coords ? `\nCoordonnées : ${v.coords.lat}, ${v.coords.lon}` : ""}\nNavigateur : ${v.browser}`;
+}
+
+// ── Messages ──
+
+/** « Nouveau message reçu » (formulaire Contact), valeurs échappées. */
+export function buildContactEmail(input: { name?: string | null; email: string; subject: string; message: string }): MailMessage {
+  const safeEmail = escapeHtml(input.email);
+  const rows: Row[] = [
+    ...(input.name ? [{ label: "Nom", value: escapeHtml(input.name) }] : []),
+    { label: "E-mail", value: `<a href="mailto:${safeEmail}" style="color:${C.accent};text-decoration:none;">${safeEmail}</a>` },
+    { label: "Objet", value: escapeHtml(input.subject) },
+  ];
+  const html = layout({
+    appName: "Mail — Contact",
+    title: "Nouveau message reçu",
+    subtitle: "Quelqu'un vous a écrit depuis le portfolio.",
+    body: `${rowsTable(rows)}${messageCard(escapeHtml(input.message).replaceAll("\n", "<br>"))}${button(`Répondre à ${safeEmail}`, `mailto:${input.email}`)}`,
+  });
   return {
     subject: input.subject,
     text: `De : ${input.email}\n\n${input.message}`,
     html,
     replyTo: input.email,
-    ...(hasLogo ? { attachments: [{ filename: "email-ressane.png", path: LOGO_PATH, cid: "logoressane" }] } : {}),
   };
 }
 
@@ -122,36 +232,23 @@ export function buildChatEmail(input: {
   const date = new Date(input.createdAt).toLocaleString("fr-FR", { timeZone: input.timezone });
   const name = input.name ?? "Anonyme";
   const emailText = input.email ?? "non renseigné";
-  const safeName = escapeHtml(name);
   const safeEmail = input.email ? escapeHtml(input.email) : null;
-  const safeMessage = escapeHtml(message).replaceAll("\n", "<br>");
-  const year = new Date().getFullYear();
-  const hasLogo = fs.existsSync(LOGO_PATH);
-
-  const html = `
-<div style="font-family: Arial, sans-serif; padding: 20px; background: #111d30; border: 2px solid #2563eb; border-radius: 12px;">
-  <div style="max-width: 600px; margin: auto; background: #364153; padding: 40px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.08);">
-    ${hasLogo ? `<div style="text-align:center;"><img src="cid:logoressane" alt="Portfolio Ressane" style="max-width:220px;" /></div>` : ""}
-    <h2 style="color:#919db0; text-align:center; padding:10px; background-color:#111d30; border-radius:8px; font-style:italic; font-weight:bold;">
-      ${subject}
-    </h2>
-    <p style="color:#111d30; text-align:center; padding:8px; margin:0 0 4px; background-color:#fff; border-radius:8px; font-size:14px;">
-      ${safeName}${safeEmail ? ` — <a href="mailto:${safeEmail}" style="color:#2563eb;">${safeEmail}</a>` : ""} · ${escapeHtml(date)}
-    </p>
-    <div style="background:#fff; padding:20px; border-radius:8px; color:#000; text-align:left; font-size:16px; line-height:1.6; font-family: Arial, sans-serif;">
-      ${safeMessage}
-    </div>
-    <p style="margin-top:20px; color:#fff; font-size:14px; text-align:center;">Répondez depuis Admin &gt; Chat sur le portfolio.</p>
-    <p style="margin-top:40px; color:#fff; font-size:12px; text-align:center;">© ${year} Portfolio Ressane</p>
-  </div>
-</div>`;
+  const html = layout({
+    appName: "Messages — Chat",
+    title: input.kind === "start" ? "Nouvelle discussion" : "Nouveau message",
+    subtitle: "Répondez depuis Admin › Chat sur le portfolio.",
+    body: `${rowsTable([
+      { label: "Nom", value: escapeHtml(name) },
+      { label: "E-mail", value: safeEmail ? `<a href="mailto:${safeEmail}" style="color:${C.accent};text-decoration:none;">${safeEmail}</a>` : "non renseigné" },
+      { label: "Envoyé le", value: escapeHtml(date) },
+    ])}${messageCard(escapeHtml(message).replaceAll("\n", "<br>"))}${button("Ouvrir le chat", "https://ressane.fr/#/admin")}`,
+  });
 
   return {
     subject,
     text: `${subject}\n\nDe : ${name} (${emailText})\nLe : ${date}\n\n${message}\n\nRépondez depuis Admin > Chat sur le portfolio.`,
     html,
     ...(input.email ? { replyTo: input.email } : {}),
-    ...(hasLogo ? { attachments: [{ filename: "email-ressane.png", path: LOGO_PATH, cid: "logoressane" }] } : {}),
   };
 }
 
@@ -160,18 +257,15 @@ export function buildRecommendationEmail(input: { name: string; role: string; ad
   const subject = "Nouvelle recommandation à valider sur le portfolio";
   const safeName = escapeHtml(input.name);
   const safeRole = escapeHtml(input.role);
-  const link = input.adminUrl
-    ? `<p style="text-align:center;"><a href="${escapeHtml(input.adminUrl)}" style="color:#2563eb;">Ouvrir l'Admin</a></p>`
-    : "";
-  const html = `
-<div style="font-family: Arial, sans-serif; padding: 20px; background: #111d30; border: 2px solid #2563eb; border-radius: 12px;">
-  <div style="max-width: 600px; margin: auto; background: #fff; padding: 32px; border-radius: 12px; color: #000;">
-    <h2 style="text-align:center;">${subject}</h2>
-    <p style="text-align:center;">${safeName} — ${safeRole}</p>
-    <p style="text-align:center;">Le texte est à lire et à valider dans Admin &gt; Recommandations.</p>
-    ${link}
-  </div>
-</div>`;
+  const html = layout({
+    appName: "Notes — Recommandations",
+    title: "Nouvelle recommandation",
+    subtitle: "Le texte est à lire et à valider dans Admin › Recommandations.",
+    body: `${rowsTable([
+      { label: "Auteur", value: safeName },
+      { label: "Rôle", value: safeRole },
+    ])}${input.adminUrl ? button("Ouvrir l'Admin", input.adminUrl) : ""}`,
+  });
   return {
     subject,
     text: `${subject}\n\nDe : ${safeName} — ${safeRole}\n\nÀ valider dans Admin > Recommandations${input.adminUrl ? ` : ${input.adminUrl}` : "."}`,
@@ -184,18 +278,15 @@ export function buildVoiceEmail(input: { name: string | null; durationSec: numbe
   const subject = "Nouveau message vocal sur le portfolio";
   const safeName = escapeHtml(input.name ?? "Anonyme");
   const duration = `${Math.round(input.durationSec)} s`;
-  const link = input.adminUrl
-    ? `<p style="text-align:center;"><a href="${escapeHtml(input.adminUrl)}" style="color:#2563eb;">Ouvrir l'Admin</a></p>`
-    : "";
-  const html = `
-<div style="font-family: Arial, sans-serif; padding: 20px; background: #111d30; border: 2px solid #2563eb; border-radius: 12px;">
-  <div style="max-width: 600px; margin: auto; background: #fff; padding: 32px; border-radius: 12px; color: #000;">
-    <h2 style="text-align:center;">${subject}</h2>
-    <p style="text-align:center;">De : ${safeName} — durée ${duration}</p>
-    <p style="text-align:center;">À écouter dans Admin &gt; Messages vocaux.</p>
-    ${link}
-  </div>
-</div>`;
+  const html = layout({
+    appName: "Mémo vocal",
+    title: "Nouveau message vocal",
+    subtitle: "À écouter dans Admin › Messages vocaux.",
+    body: `${rowsTable([
+      { label: "De", value: safeName },
+      { label: "Durée", value: duration },
+    ])}${input.adminUrl ? button("Écouter dans l'Admin", input.adminUrl) : ""}`,
+  });
   return {
     subject,
     text: `${subject}\n\nDe : ${safeName} — durée ${duration}\n\nÀ écouter dans Admin > Messages vocaux${input.adminUrl ? ` : ${input.adminUrl}` : "."}`,

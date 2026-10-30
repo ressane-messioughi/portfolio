@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { bootMotion, useSplitReveal } from "@/animations";
+import { bootMotion, useSplitReveal, type SplitReveal } from "@/animations";
 import { Avatar } from "@/apps/shared/Avatar";
 import { cn } from "@/components/ui";
 import { profile } from "@/content/profile";
@@ -99,6 +99,7 @@ function SessionContent({ run, copy }: { run: BootRun; copy?: boolean }) {
 
 function SessionScreen({ run, reduced, onDone }: { run: BootRun; reduced: boolean; onDone: () => void }) {
   const split = useSplitReveal({ enabled: !reduced, onOpened: onDone });
+  const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [hint, setHint] = useState(false);
   const openRef = useRef<HTMLButtonElement>(null);
 
@@ -136,6 +137,17 @@ function SessionScreen({ run, reduced, onDone }: { run: BootRun; reduced: boolea
     );
   }
 
+  if (touch) {
+    return (
+      <div className="absolute inset-0" data-testid="boot-session">
+        <m.div className="absolute inset-0 overflow-hidden" style={{ y: split.fullY }} data-testid="boot-split-top">
+          <SessionContent run={run} />
+          <SessionHint hint={hint} split={split} openRef={openRef} />
+        </m.div>
+      </div>
+    );
+  }
+
   return (
     <div className="absolute inset-0" data-testid="boot-session">
       <m.div
@@ -158,7 +170,23 @@ function SessionScreen({ run, reduced, onDone }: { run: BootRun; reduced: boolea
         className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.85)_20%,#fff_50%,rgb(255_255_255/0.85)_80%,transparent)] shadow-[0_0_12px_2px_rgb(160_190_255/0.55)]"
         style={{ opacity: split.seamOpacity }}
       />
-      <AnimatePresence>
+      <SessionHint hint={hint} split={split} openRef={openRef} />
+    </div>
+  );
+}
+
+/** Indication « Faites défiler pour ouvrir » et bouton d'ouverture (communs aux deux variantes). */
+function SessionHint({
+  hint,
+  split,
+  openRef,
+}: {
+  hint: boolean;
+  split: SplitReveal;
+  openRef: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <AnimatePresence>
         {hint && (
           <m.div
             key="hint"
@@ -185,8 +213,7 @@ function SessionScreen({ run, reduced, onDone }: { run: BootRun; reduced: boolea
             </m.div>
           </m.div>
         )}
-      </AnimatePresence>
-    </div>
+    </AnimatePresence>
   );
 }
 

@@ -49,6 +49,8 @@ export type Config = {
     pass: string | null;
     from: string | null;
     to: string | null;
+    /** Base DB-IP City Lite (.mmdb) pour la géolocalisation approximative de l'IP dans les e-mails (facultatif). */
+    geoipDbPath: string | null;
   };
   rateLimits: {
     login: RateLimitRule;
@@ -257,6 +259,7 @@ const envSchema = z
     SMTP_PASS: optionalString,
     MAIL_FROM: optionalString,
     MAIL_TO: z.string().pipe(z.email({ error: "e-mail invalide" })).optional(),
+    GEOIP_DB_PATH: optionalString,
     GITHUB_USERNAME: z
       .string()
       .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, { error: "nom d'utilisateur GitHub invalide" })
@@ -401,6 +404,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       pass: e.SMTP_PASS ?? null,
       from: e.MAIL_FROM ?? null,
       to: mailTo,
+      geoipDbPath: e.GEOIP_DB_PATH ?? null,
     },
     rateLimits: structuredClone(DEFAULT_RATE_LIMITS),
   };

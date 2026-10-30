@@ -43,6 +43,8 @@ export type SplitReveal = {
   progress: MotionValue<number>;
   topY: MotionValue<string>;
   bottomY: MotionValue<string>;
+  /** Écran tactile (iPhone, iPad) : l'écran entier monte, comme le déverrouillage iOS. */
+  fullY: MotionValue<string>;
   seamOpacity: MotionValue<number>;
   hintOpacity: MotionValue<number>;
   /** Ouverture complète (Entrée, Espace, flèche bas, bouton). */
@@ -58,7 +60,9 @@ export function useSplitReveal({ enabled, onOpened }: SplitOptions): SplitReveal
   const smooth = useSpring(progress, splitMotion.follow);
   const topY = useTransform(smooth, (v) => `${-v * 50}%`);
   const bottomY = useTransform(smooth, (v) => `${v * 50}%`);
-  const seamOpacity = useTransform(smooth, [0, 0.6], [1, 0]);
+  const fullY = useTransform(smooth, (v) => `${-v * 100}%`);
+  // Le trait lumineux n'apparaît que pendant l'ouverture : au repos, l'écran n'est pas visiblement coupé en deux.
+  const seamOpacity = useTransform(smooth, [0, 0.04, 0.6], [0, 1, 0]);
   const hintOpacity = useTransform(smooth, [0, 0.2], [1, 0]);
   const onOpenedRef = useRef(onOpened);
   useEffect(() => {
@@ -125,5 +129,5 @@ export function useSplitReveal({ enabled, onOpened }: SplitOptions): SplitReveal
     };
   }, [enabled, progress]);
 
-  return { progress, topY, bottomY, seamOpacity, hintOpacity, open: () => settle(1) };
+  return { progress, topY, bottomY, fullY, seamOpacity, hintOpacity, open: () => settle(1) };
 }
