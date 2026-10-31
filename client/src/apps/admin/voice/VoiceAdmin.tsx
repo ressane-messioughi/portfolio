@@ -20,60 +20,75 @@ const size = (bytes: number) => `${(bytes / 1024).toLocaleString("fr-FR", { maxi
  * Lecteur d'un message : l'audio est privé (jeton Bearer) → `apiDownload` → Blob → `objectURL`, révoqué au
  * démontage. Première lecture : message marqué écouté.
  */
-/** WAV vide : sert à autoriser la lecture pendant le clic (Safari). */
-const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-
 function VoicePlayer({ message, onListened }: { message: VoiceMessage; onListened: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const audio = useRef<HTMLAudioElement>(null);
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+  const loading = url === null && failure === null;
 
-  const toggle = async () => {
+  // Téléchargé dès l'affichage : le clic lance ensuite la lecture immédiatement (Safari refuse une lecture
+  // démarrée après une attente réseau, hors du geste de l'utilisateur).
+  useEffect(() => {
+    let alive = true;
+    let objectUrl: string | null = null;
+    fetchVoiceAudio(message.id).then(
+      (raw) => {
+        if (!alive) return;
+        // R-64 : Blob retypé selon la liste blanche (jamais le type renvoyé tel quel).
+        const base = message.mime.split(";")[0].trim().toLowerCase();
+        const type = ["audio/webm", "audio/ogg", "audio/mp4"].includes(base) ? base : "audio/webm";
+        if (document.createElement("audio").canPlayType(type) === "") {
+          setFailure(
+            type === "audio/mp4"
+              ? "Format non lu par ce navigateur : écoutez ce message dans Safari."
+              : "Format non lu par ce navigateur : écoutez ce message dans Chrome, Edge ou Firefox.",
+          );
+          return;
+        }
+        objectUrl = URL.createObjectURL(new Blob([raw], { type }));
+        setUrl(objectUrl);
+      },
+      (err: unknown) => alive && setFailure(toApiError(err).message),
+    );
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [message.id, message.mime]);
+
+  const toggle = () => {
     const el = audio.current;
-    if (!el) return;
-    if (url) {
-      if (el.paused)
-        await el.play().catch(() => toast.error("Lecture impossible", "Le navigateur a refusé la lecture."));
-      else el.pause();
+    if (failure) {
+      toast.error("Lecture impossible", failure);
       return;
     }
-    // Safari n'autorise la lecture que pendant le clic : on « déverrouille » l'élément tout de suite (son vide),
-    // puis on lance le vrai fichier une fois téléchargé.
-    el.src = SILENT;
-    void el.play().catch(() => undefined);
-    setLoading(true);
-    try {
-      const raw = await fetchVoiceAudio(message.id);
-      // R-64 : Blob retypé selon la liste blanche (jamais le type renvoyé tel quel).
-      const base = message.mime.split(";")[0].trim().toLowerCase();
-      const type = ["audio/webm", "audio/ogg", "audio/mp4"].includes(base) ? base : "audio/webm";
-      if (el.canPlayType(type) === "") {
-        toast.error(
-          "Format non lu par ce navigateur",
-          type === "audio/mp4" ? "Écoutez ce message dans Safari." : "Écoutez ce message dans Chrome, Edge ou Firefox.",
-        );
-        return;
-      }
-      const next = URL.createObjectURL(new Blob([raw], { type }));
-      setUrl(next);
-      el.src = next;
-      await el.play();
-      if (!message.listened) onListened();
-    } catch (err) {
-      toast.error("Lecture impossible", toApiError(err).message);
-    } finally {
-      setLoading(false);
+    if (!el || !url) return;
+    if (!el.paused) {
+      el.pause();
+      return;
     }
+    // play() appelé directement dans le clic, sans attente avant.
+    el.play().then(
+      () => {
+        if (!message.listened) onListened();
+      },
+      (err: unknown) =>
+        toast.error(
+          "Lecture impossible",
+          err instanceof Error && err.name === "NotSupportedError"
+            ? "Format non lu par ce navigateur."
+            : "Le navigateur a refusé la lecture.",
+        ),
+    );
   };
 
   return (
     <span className="flex items-center gap-2">
       <button
         type="button"
-        onClick={() => void toggle()}
+        onClick={toggle}
         disabled={loading}
         aria-label={playing ? "Pause" : `Écouter le message de ${message.name ?? "l'anonyme"}`}
         data-testid={`voice-admin-play-${message.id}`}
@@ -86,7 +101,8 @@ function VoicePlayer({ message, onListened }: { message: VoiceMessage; onListene
       </span>
       <audio
         ref={audio}
-        preload="none"
+        src={url ?? undefined}
+        preload="auto"
         onPlay={() => setPlaying(Boolean(url))}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
