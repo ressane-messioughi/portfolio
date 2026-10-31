@@ -271,6 +271,27 @@ export const apps: AppDefinition[] = [
     showInDock: false,
     hashSlug: "page",
   },
+  // v1.13 : Calculatrice (calculs secrets → easter eggs) et traducteur binaire.
+  {
+    id: "calculator",
+    title: "Calculatrice",
+    icon: "/icons/calculator.svg",
+    ...lazyApp(() => import("./calculator/CalculatorApp")),
+    defaultSize: { w: 300, h: 470 },
+    minSize: { w: 260, h: 420 },
+    showInDock: false,
+    hashSlug: "calculatrice",
+  },
+  {
+    id: "binary",
+    title: "Binaire",
+    icon: "/icons/binary.svg",
+    ...lazyApp(() => import("./binary/BinaryApp")),
+    defaultSize: { w: 760, h: 620 },
+    minSize: { w: 380, h: 420 },
+    showInDock: false,
+    hashSlug: "binaire",
+  },
   {
     id: "login",
     title: "Connexion",

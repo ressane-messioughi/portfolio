@@ -30,6 +30,7 @@ export const TYPE_LABELS: Record<TerminalActionType, string> = {
   print: "Afficher du texte",
   "open-app": "Ouvrir une application",
   "open-url": "Ouvrir un lien",
+  "open-file": "Ouvrir un fichier (Aperçu)",
   system: "Action système",
   effect: "Effet visuel",
   music: "Musique",
@@ -45,6 +46,7 @@ export const LEAF_TYPES: TerminalLeafAction["type"][] = [
   "print",
   "open-app",
   "open-url",
+  "open-file",
   "system",
   "effect",
   "music",
@@ -106,6 +108,7 @@ export type LeafDraft = {
   wpUrl: string;
   wpMs: string;
   soundUrl: string;
+  fileUrl: string;
   volume: number;
   splashText: string;
   splashTheme: "dark" | "light" | "accent";
@@ -136,6 +139,7 @@ export const emptyLeaf = (type: LeafDraft["type"] = "print"): LeafDraft => ({
   wpUrl: "",
   wpMs: "10000",
   soundUrl: "",
+  fileUrl: "",
   volume: 1,
   splashText: "",
   splashTheme: "accent",
@@ -188,6 +192,7 @@ export function leafToDraft(action: TerminalLeafAction): LeafDraft {
     leaf.splashMs = action.durationMs === null ? "" : String(action.durationMs);
   }
   if (action.type === "hint") leaf.hintId = action.hintId;
+  if (action.type === "open-file") leaf.fileUrl = action.url;
   return leaf;
 }
 
@@ -217,6 +222,7 @@ export function leafToAction(leaf: LeafDraft): TerminalLeafAction {
   }
   if (leaf.type === "sound") return { type: "sound", url: leaf.soundUrl.trim(), volume: leaf.volume };
   if (leaf.type === "hint") return { type: "hint", hintId: leaf.hintId };
+  if (leaf.type === "open-file") return { type: "open-file", url: leaf.fileUrl.trim() };
   if (leaf.type === "splash") {
     return {
       type: "splash",
@@ -255,6 +261,8 @@ export function checkLeaf(leaf: TerminalLeafAction, prefix: string, errors: Reco
     if (leaf.durationMs !== null && !range(leaf.durationMs, 1000, 600000))
       errors[`${prefix}durationMs`] = "Durée entre 1 000 et 600 000 ms (vide = jusqu'au rechargement).";
   }
+  if (leaf.type === "open-file" && !(leaf.url.startsWith("/uploads/") || leaf.url.startsWith("/assets/")))
+    errors[`${prefix}url`] = "Fichier téléversé (PDF ou image) requis.";
   if (leaf.type === "sound") {
     if (!isAllowedFileUrl(leaf.url)) errors[`${prefix}url`] = "Fichier audio téléversé ou https:// requis.";
     if (!(leaf.volume >= 0 && leaf.volume <= 1)) errors[`${prefix}volume`] = "Volume entre 0 et 1.";
@@ -637,6 +645,18 @@ export function LeafEditor({
           />
         </div>
       )}
+      {leaf.type === "open-file" && (
+        <div className="grid gap-2">
+          <FileUrlField
+            kind="pdf"
+            label="Fichier (PDF ou image)"
+            value={leaf.fileUrl}
+            onChange={(fileUrl) => onChange({ ...leaf, fileUrl })}
+            testId={`${testPrefix}-file-url`}
+          />
+          <FieldError message={errorFor(errors, `${prefix}url`)} />
+        </div>
+      )}
       {leaf.type === "sound" && (
         <div className="grid gap-2">
           <FileUrlField
@@ -834,6 +854,8 @@ export function actionSummary(action: TerminalAction): string {
       return `fond ${action.mode === "scene" ? (action.scene ?? "") : "personnalisé"}`;
     case "sound":
       return "son";
+    case "open-file":
+      return `ouvre ${action.url.split("/").at(-1) ?? "un fichier"}`;
     case "splash":
       return `message « ${action.title} »`;
     case "hint":
@@ -915,7 +937,7 @@ function FileUrlField({
   onChange,
   testId,
 }: {
-  kind: "image" | "video" | "audio";
+  kind: "image" | "video" | "audio" | "pdf";
   label: string;
   value: string;
   onChange: (url: string) => void;

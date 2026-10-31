@@ -104,13 +104,25 @@ const geoTrigger = z.object({
   app: z.enum(EGG_GEO_APPS, { error: "Application attendue : maps, earth ou any." }).default("any"),
 });
 
+/** v1.13 : calcul tapé dans la Calculatrice (forme canonique : sans espaces, × → *, ÷ → /, virgule → point). */
+export const CALC_EXPRESSION = /^[0-9+\-*/().%]{1,60}$/;
+export const normalizeCalc = (v: string): string =>
+  v.replace(/\s+/g, "").replace(/[×x]/g, "*").replace(/÷/g, "/").replace(/[−–]/g, "-").replace(/,/g, ".");
+const calculatorTrigger = z.object({
+  type: z.literal("calculator"),
+  expression: z
+    .string({ error: "Calcul attendu." })
+    .transform(normalizeCalc)
+    .pipe(z.string().regex(CALC_EXPRESSION, { error: "Calcul attendu : chiffres et + − × ÷ ( ) . % (60 caractères max)." })),
+});
+
 /** v1.11 : tous les indices publiés trouvés ; un seul egg de ce type (trigger_key "fibonacci"). */
 const fibonacciTrigger = z.object({ type: z.literal("fibonacci") });
 
 export const eggTrigger = z.discriminatedUnion(
   "type",
-  [terminalTrigger, keysTrigger, wordTrigger, clicksTrigger, dateTrigger, visitsTrigger, geoTrigger, fibonacciTrigger],
-  { error: "Déclencheur attendu : terminal, keys, word, clicks, date, visits, geo ou fibonacci." },
+  [terminalTrigger, keysTrigger, wordTrigger, clicksTrigger, dateTrigger, visitsTrigger, geoTrigger, fibonacciTrigger, calculatorTrigger],
+  { error: "Déclencheur attendu : terminal, keys, word, clicks, date, visits, geo, fibonacci ou calculator." },
 );
 export type EggTrigger = z.infer<typeof eggTrigger>;
 
@@ -186,5 +198,6 @@ export function triggerKey(trigger: EggTrigger): string | null {
   if (trigger.type === "keys") return `seq:${keySequence(trigger.keys)}`;
   if (trigger.type === "word") return `seq:${wordSequence(trigger.word)}`;
   if (trigger.type === "fibonacci") return "fibonacci";
+  if (trigger.type === "calculator") return `calc:${trigger.expression}`;
   return null;
 }

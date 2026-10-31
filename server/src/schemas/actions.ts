@@ -190,6 +190,12 @@ const splashAction = z.object({
   durationMs: intBetween(1000, 30_000, " ms").nullable().default(null),
 });
 
+/** v1.13 : ouvre un fichier du site (PDF ou image) dans Aperçu. */
+const openFileAction = z.object({
+  type: z.literal("open-file"),
+  url: fileUrl,
+});
+
 /** v1.11 : révèle un indice (inconnu ou non publié → ignorée par le client). */
 const hintAction = z.object({
   type: z.literal("hint"),
@@ -199,7 +205,7 @@ const hintAction = z.object({
     .positive({ error: "Identifiant d'indice attendu." }),
 });
 
-const LEAF_TYPES = "print, open-app, open-url, system, effect, music, rain, notify, wallpaper, sound, splash ou hint";
+const LEAF_TYPES = "print, open-app, open-url, open-file, system, effect, music, rain, notify, wallpaper, sound, splash ou hint";
 const ACTION_TYPE_ERROR = `Type d'action attendu : ${LEAF_TYPES.replace(" ou ", ", ")} ou sequence.`;
 const LEAF_TYPE_ERROR = `Étape attendue : ${LEAF_TYPES} (pas de séquence imbriquée).`;
 
@@ -207,6 +213,7 @@ const LEAF_ACTIONS = [
   printAction,
   openAppAction,
   openUrlAction,
+  openFileAction,
   systemAction,
   effectAction,
   musicAction,

@@ -27,7 +27,9 @@ export type AppId =
   | "book"
   | "trash"
   | "voice"
-  | "pages";
+  | "pages"
+  | "calculator"
+  | "binary";
 
 export type AppProps = { windowId: string; route: string[] };
 

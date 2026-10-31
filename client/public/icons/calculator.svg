@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3c"/><stop offset="1" stop-color="#1c1c1e"/></linearGradient></defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#b)"/>
+  <rect x="190" y="190" width="644" height="170" rx="40" fill="#0b0b0c"/>
+  <text x="790" y="315" font-family="-apple-system,Helvetica,Arial" font-size="120" font-weight="300" fill="#fff" text-anchor="end">42</text>
+  <g font-family="-apple-system,Helvetica,Arial" font-weight="500" text-anchor="middle">
+    <circle cx="270" cy="500" r="70" fill="#a5a5a5"/><circle cx="430" cy="500" r="70" fill="#a5a5a5"/><circle cx="590" cy="500" r="70" fill="#a5a5a5"/><circle cx="750" cy="500" r="70" fill="#ff9f0a"/>
+    <circle cx="270" cy="660" r="70" fill="#4a4a4c"/><circle cx="430" cy="660" r="70" fill="#4a4a4c"/><circle cx="590" cy="660" r="70" fill="#4a4a4c"/><circle cx="750" cy="660" r="70" fill="#ff9f0a"/>
+    <circle cx="270" cy="820" r="58" fill="#4a4a4c"/><circle cx="430" cy="820" r="58" fill="#4a4a4c"/><circle cx="590" cy="820" r="58" fill="#4a4a4c"/><circle cx="750" cy="820" r="58" fill="#ff9f0a"/>
+    <text x="750" y="535" font-size="100" fill="#fff">÷</text><text x="750" y="695" font-size="100" fill="#fff">×</text><text x="750" y="852" font-size="90" fill="#fff">=</text>
+  </g>
+</svg>

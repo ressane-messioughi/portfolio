@@ -485,6 +485,8 @@ export type TerminalLeafAction =
   | { type: "print"; lines: string[] }
   | { type: "open-app"; appId: string }
   | { type: "open-url"; url: string; inSafari?: boolean }
+  // v1.13 : fichier du site (PDF ou image) ouvert dans Aperçu.
+  | { type: "open-file"; url: string }
   | { type: "system"; op: TerminalSystemOp }
   | { type: "effect"; effect: TerminalEffect; durationMs?: number }
   | { type: "music"; op: TerminalMusicOp; track?: string }
@@ -646,7 +648,9 @@ export type EggTrigger =
   | { type: "visits"; count: number; mode: "equals" | "every" }
   // v1.11
   | { type: "geo"; lat: number; lng: number; radiusKm: number; minZoom: number; app: "maps" | "earth" | "any" }
-  | { type: "fibonacci" };
+  | { type: "fibonacci" }
+  // v1.13
+  | { type: "calculator"; expression: string };
 export type EggTriggerType = EggTrigger["type"];
 export type EggStep = { action: TerminalLeafAction; delayMs: number };
 export type EasterEgg = {

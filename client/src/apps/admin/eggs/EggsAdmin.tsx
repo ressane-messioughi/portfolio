@@ -39,7 +39,11 @@ const TRIGGER_LABELS: Record<EggTriggerType, string> = {
   terminal: "Commande du Terminal",
   geo: "Lieu sur une carte (Plans, Terre)",
   fibonacci: "Tous les indices trouvés",
+  calculator: "Calcul dans la Calculatrice",
 };
+/** Même forme canonique que le serveur (schemas/easterEggs.ts). */
+export const normalizeCalc = (v: string): string =>
+  v.replace(/\s+/g, "").replace(/[×x]/g, "*").replace(/÷/g, "/").replace(/[−–]/g, "-").replace(/,/g, ".");
 const RESERVED = ["help", "clear", "whoami", "ls", "history", "man", "cv download", "geo"];
 const COMMAND_RE = /^[a-z][a-z0-9-]{0,30}( [a-z0-9][a-z0-9-]{0,30})?$/;
 const MONTHS = [
@@ -80,6 +84,7 @@ const DEFAULT_TRIGGERS: Record<EggTriggerType, EggTrigger> = {
   terminal: { type: "terminal", command: "", hidden: true },
   geo: { type: "geo", lat: 45.764, lng: 4.8357, radiusKm: 1, minZoom: 12, app: "any" },
   fibonacci: { type: "fibonacci" },
+  calculator: { type: "calculator", expression: "" },
 };
 
 function toDraft(egg: EasterEgg | null): Draft {
@@ -102,7 +107,9 @@ function toInput(draft: Draft): EasterEggInput {
       ? { ...draft.trigger, word: draft.trigger.word.trim().toLowerCase() }
       : draft.trigger.type === "terminal"
         ? { ...draft.trigger, command: draft.trigger.command.trim().replace(/\s+/g, " ").toLowerCase() }
-        : draft.trigger;
+        : draft.trigger.type === "calculator"
+          ? { ...draft.trigger, expression: normalizeCalc(draft.trigger.expression) }
+          : draft.trigger;
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
@@ -122,6 +129,8 @@ function validate(input: EasterEggInput): Record<string, string> {
   const t = input.trigger;
   if (t.type === "keys" && (t.keys.length < 2 || t.keys.length > 16)) errors.trigger = "De 2 à 16 touches.";
   if (t.type === "word" && !/^[a-z0-9]{3,32}$/.test(t.word)) errors.trigger = "3 à 32 lettres minuscules ou chiffres.";
+  if (t.type === "calculator" && !/^[0-9+\-*/().%]{1,60}$/.test(t.expression))
+    errors.trigger = "Calcul attendu : chiffres et + − × ÷ ( ) . % (60 caractères max).";
   if (t.type === "terminal") {
     if (!COMMAND_RE.test(t.command)) errors.trigger = "1 ou 2 mots : minuscules, chiffres, tirets.";
     else if (RESERVED.includes(t.command)) errors.trigger = "Nom réservé à une commande intégrée.";
@@ -191,6 +200,8 @@ export function triggerSummary(t: EggTrigger): string {
       return `lieu ${t.lat.toFixed(3)}, ${t.lng.toFixed(3)} (${t.radiusKm} km, zoom ≥ ${t.minZoom}${t.app === "any" ? "" : `, ${t.app === "maps" ? "Plans" : "Terre"}`})`;
     case "fibonacci":
       return "suite d'indices complète";
+    case "calculator":
+      return `calcul « ${t.expression} »`;
   }
 }
 
@@ -409,6 +420,21 @@ function TriggerEditor({
           <p className="text-[11.5px] text-white/60">
             Déclenché quand le centre de la carte s'arrête dans le cercle, au zoom indiqué ou plus (aussi par le GPS du
             Terminal, qui ouvre Terre).
+          </p>
+        </div>
+      )}
+      {trigger.type === "calculator" && (
+        <div className="grid gap-1.5">
+          <Input
+            aria-label="Calcul à taper dans la Calculatrice"
+            value={trigger.expression}
+            maxLength={60}
+            placeholder="1337×42"
+            onChange={(event) => onChange({ ...trigger, expression: event.target.value })}
+            data-testid="egg-trigger-calculator"
+          />
+          <p className="text-[11.5px] text-white/60">
+            Déclenché quand le visiteur tape exactement ce calcul puis « = » (espaces ignorés, × et * équivalents).
           </p>
         </div>
       )}

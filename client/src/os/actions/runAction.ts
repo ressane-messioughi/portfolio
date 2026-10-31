@@ -85,6 +85,11 @@ export function runAction(action: TerminalLeafAction, options: RunOptions = {}):
       if (!dry) openUrl(url, { inSafari: action.inSafari ?? false });
       return [`{gray}Ouverture de ${url} ${action.inSafari ? "dans Safari" : "dans un nouvel onglet"}…{/}`];
     }
+    case "open-file": {
+      if (!isAllowedFileUrl(action.url)) return [`{red}${name} : fichier invalide{/}`];
+      if (!dry) useWindowsStore.getState().open("preview", [encodeURIComponent(action.url)]);
+      return [`{gray}Ouverture du fichier dans Aperçu…{/}`];
+    }
     case "system":
       return dry ? [`{gray}→ action système : ${action.op}{/}`] : [`{gray}${runSystemOp(action.op)}{/}`];
     case "effect":

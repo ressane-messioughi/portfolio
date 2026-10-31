@@ -14,7 +14,7 @@ import { GlassSearch } from "./SpotlightPage";
 const CATEGORIES: { title: string; apps: AppId[] }[] = [
   { title: "Productivité", apps: ["projects", "cv", "notes", "blog", "about", "preview"] },
   { title: "Réseaux sociaux", apps: ["messages", "contact"] },
-  { title: "Utilitaires", apps: ["terminal", "safari", "assistant", "privacy", "admin", "login"] },
+  { title: "Utilitaires", apps: ["terminal", "safari", "calculator", "binary", "assistant", "privacy", "admin", "login"] },
   { title: "Divertissement", apps: ["music", "quicktime", "arcade", "snake", "chess", "tetris"] },
   { title: "Navigation", apps: ["maps", "earth"] },
   { title: "Éducation", apps: ["skull"] },
