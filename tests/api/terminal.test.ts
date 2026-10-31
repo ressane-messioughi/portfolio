@@ -29,7 +29,7 @@ const SEED_V17 = [
   { name: "snake", aliases: [], type: "open-app", appId: "snake" },
   { name: "chess", aliases: ["echecs"], type: "open-app", appId: "chess" },
   { name: "tetris", aliases: [], type: "open-app", appId: "tetris" },
-  { name: "con", aliases: ["login"], type: "system", op: "login" },
+  { name: "sudo root", aliases: ["su", "login"], type: "system", op: "login" },
   { name: "fullscreen", aliases: ["fs"], type: "system", op: "fullscreen" },
 ];
 const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];

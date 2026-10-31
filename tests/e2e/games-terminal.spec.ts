@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from "./a11y-shared";
 
 /**
  * Q20 / Q22 — Jeux (le jeu JOUE vraiment, mesuré sur le canvas / le FEN) et Terminal v1.7 / v1.7.2
- * (more info, games, snake, con, fullscreen, commandes cachées, effets, arguments → Safari, Konami).
+ * (more info, games, snake, sudo root, fullscreen, commandes cachées, effets, arguments → Safari, Konami).
  */
 
 const PROMPT = "ressane@portfolio ~ %";
@@ -140,9 +140,9 @@ test.describe("Terminal v1.7 / v1.7.2", () => {
     for (const g of ["snake", "chess", "tetris"]) await expect(games).toContainText(g);
   });
 
-  test("con ouvre la connexion admin ; fullscreen bascule le plein écran", async ({ page }) => {
+  test("sudo root ouvre la connexion admin ; fullscreen bascule le plein écran", async ({ page }) => {
     await openTerminal(page);
-    await run(page, "con");
+    await run(page, "sudo root");
     await expect(page.getByTestId("window-login")).toBeVisible();
     await openTerminal(page);
     await run(page, "fullscreen");

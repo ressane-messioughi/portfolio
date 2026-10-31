@@ -222,7 +222,14 @@ export type ProspectStats = {
 export type WallpaperMode = "scene" | "image" | "video";
 export type HeadlineBackdrop = "none" | "glass";
 export type PhotoWidgetSize = "small" | "medium" | "large";
-export type PhotoWidgetSettings = { enabled: boolean; imageUrl: string | null; size: PhotoWidgetSize };
+export type PhotoWidgetSettings = {
+  enabled: boolean;
+  imageUrl: string | null;
+  size: PhotoWidgetSize;
+  /** v1.13 : photos supplémentaires (défilement gauche/droite). */
+  gallery: string[];
+  autoplay: boolean;
+};
 export type HeadlineSettings = { enabled: boolean; backdrop: HeadlineBackdrop; title: string; subtitle: string | null };
 export type DesktopWidgetsSettings = { calendar: boolean };
 // v1.7 — bureau configurable (API §6 bis)
@@ -709,6 +716,11 @@ export type SessionSummary = Pick<
 > & {
   counts: { pages: number; apps: number; sites: number; commands: number };
   replay: { sizeBytes: number; durationMs: number; chunks: number } | null;
+  ip: string | null;
+  label: string | null;
+  lang: string | null;
+  visitor: string | null;
+  location: Visit["location"];
 };
 export type SessionDetail = { session: SessionSummary; events: JourneyEvent[] };
 export type SessionDeleted = { deleted: { visits: number; events: number; commands: number; replayChunks: number } };

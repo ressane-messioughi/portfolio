@@ -19,7 +19,7 @@ const DEFAULTS = {
   wallpaperVideoPosterUrl: null, // v1.6
   avatarUrl: null,
   cvUrl: "/assets/CV-MESSIOUGHI-RESSANE.pdf", // v1.6
-  photoWidget: { enabled: true, imageUrl: null, size: "medium" },
+  photoWidget: { enabled: true, imageUrl: null, size: "medium", gallery: [], autoplay: true },
   headline: {
     enabled: true,
     backdrop: "glass", // v1.6
@@ -115,7 +115,7 @@ describe(`PATCH /api/settings (v1.5)`, () => {
     await patch({ photoWidget: { enabled: false, imageUrl: "/uploads/p.png" } });
     const res = await patch({ photoWidget: { size: "large" } });
     expect(res.status).toBe(200);
-    expect(res.body.photoWidget).toEqual({ enabled: false, imageUrl: "/uploads/p.png", size: "large" });
+    expect(res.body.photoWidget).toEqual({ enabled: false, imageUrl: "/uploads/p.png", size: "large", gallery: [], autoplay: true });
     expect(res.body.headline).toEqual(DEFAULTS.headline);
   });
 
@@ -140,7 +140,7 @@ describe(`PATCH /api/settings (v1.5)`, () => {
     const res = await patch({ photoWidget: { enabled: false }, headline: { enabled: false }, widgets: { calendar: false } });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      photoWidget: { enabled: false, size: "medium", imageUrl: null },
+      photoWidget: { enabled: false, size: "medium", imageUrl: null, gallery: [], autoplay: true },
       headline: { enabled: false, title: DEFAULTS.headline.title },
       widgets: { calendar: false },
     });
@@ -151,6 +151,11 @@ describe(`PATCH /api/settings (v1.5)`, () => {
       "https://cdn.example.com/p.jpg",
     );
     expect((await patch({ photoWidget: { imageUrl: null } })).body.photoWidget.imageUrl).toBeNull();
+    const g = await patch({ photoWidget: { gallery: ["/uploads/a.png", "https://cdn.example.com/b.jpg"], autoplay: false } });
+    expect(g.body.photoWidget.gallery).toEqual(["/uploads/a.png", "https://cdn.example.com/b.jpg"]);
+    expect(g.body.photoWidget.autoplay).toBe(false);
+    expect((await patch({ photoWidget: { gallery: ["javascript:alert(1)"] } })).status).toBe(400);
+    expect((await patch({ photoWidget: { gallery: Array(12).fill("/uploads/a.png") } })).status).toBe(400);
   });
 
   it("{} → 400 « Données invalides. » + détail path \"\" (convention PATCH, API v1.5.2 §0)", async () => {

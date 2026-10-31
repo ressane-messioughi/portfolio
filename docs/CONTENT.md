@@ -318,7 +318,7 @@ Insérées seulement si la table `terminal_commands` est vide (y compris en prod
 | 10 | `snake` | — | Jouer à Snake | `open-app` `snake` |
 | 11 | `chess` | `echecs` | Jouer aux échecs | `open-app` `chess` |
 | 12 | `tetris` | — | Jouer à Tetris | `open-app` `tetris` |
-| 13 | `con` | `login` | Connexion admin | `system` `login` |
+| 13 | `sudo root` | `su`, `login` | Connexion admin | `system` `login` |
 | 14 | `fullscreen` | `fs` | Plein écran | `system` `fullscreen` |
 
 **Ajouts v1.7.2** (migration, insérés une fois ; ignorés si nom/alias/trigger déjà pris) :

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { VISITS_SUMMARY_PATH, type VisitSummary } from "@/api/visits";
 import { useFetch } from "@/hooks/useFetch";
 import { useIdleAfterMount } from "@/hooks/useShellRendered";
@@ -8,9 +7,9 @@ import { profile } from "@/content/profile";
 import { useClock } from "@/hooks/useClock";
 import { externalLinkProps } from "@/lib/openUrl";
 import { MOBILE_PHOTO_SIZES } from "@/lib/lcpPreload";
-import { usePhotoWidgetSrc, usePhotoWidgetVariants, useSettingsReady, useSettingsStore } from "@/store/settings";
+import { usePhotoWidgetSlides, useSettingsReady, useSettingsStore } from "@/store/settings";
 import { useWindowsStore } from "@/store/windows";
-import { cn, ResponsiveImage } from "@/components/ui";
+import { cn, PhotoSlides } from "@/components/ui";
 import type { WidgetId } from "./layout";
 import { iconFocus } from "./interaction";
 
@@ -23,11 +22,10 @@ const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long" });
 /** Widget Photos : la photo remplit tout le widget (ouvre À propos). */
 function PhotoWidget({ eager }: { eager: boolean }) {
   const open = useWindowsStore((s) => s.open);
-  const src = usePhotoWidgetSrc();
-  const variants = usePhotoWidgetVariants();
+  const slides = usePhotoWidgetSlides();
+  const autoplay = useSettingsStore((s) => s.settings.photoWidget.autoplay);
   // Pas d'image tant que /api/settings n'a pas répondu : évite de charger le portrait par défaut pour rien.
   const ready = useSettingsReady();
-  const [failed, setFailed] = useState<string | null>(null);
   return (
     <button
       type="button"
@@ -36,15 +34,14 @@ function PhotoWidget({ eager }: { eager: boolean }) {
       data-testid="mobile-widget-photo"
       className={cn(shell, iconFocus, "bg-[radial-gradient(circle_at_50%_30%,#3b5378,#16213a_75%)]")}
     >
-      {ready && failed !== src && (
-        <ResponsiveImage
-          src={src}
-          variants={variants}
-          alt=""
-          priority={eager}
+      {ready && (
+        <PhotoSlides
+          slides={slides}
           sizes={MOBILE_PHOTO_SIZES}
-          onError={() => setFailed(src)}
-          className="absolute inset-0 h-full w-full object-cover object-[50%_25%] select-none"
+          priority={eager}
+          autoplay={autoplay}
+          label={`Photos de ${profile.name}`}
+          testId="mobile-photo-slides"
         />
       )}
     </button>

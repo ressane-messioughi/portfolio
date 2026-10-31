@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { CheckCircle2 } from "lucide-react";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { toApiError } from "@/lib/api";
+import { Stars } from "./Stars";
 import { RELATION_LABELS, isLinkedinUrl, sendRecommendation, type Relation } from "./recommendations";
 
 const RELATIONS = Object.keys(RELATION_LABELS) as Relation[];
@@ -20,6 +21,7 @@ const schema = z.object({
     .trim()
     .min(TEXT_MIN, `${TEXT_MIN} caractères minimum.`)
     .max(TEXT_MAX, `${TEXT_MAX} caractères maximum.`),
+  rating: z.number().int().min(1, "Choisissez une note de 1 à 5 étoiles.").max(5),
   linkedinUrl: z
     .string()
     .trim()
@@ -35,7 +37,7 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 type FieldName = Exclude<keyof FormValues, "website">;
-const FIELDS: FieldName[] = ["name", "role", "relation", "text", "linkedinUrl", "email", "publishConsent"];
+const FIELDS: FieldName[] = ["name", "role", "relation", "rating", "text", "linkedinUrl", "email", "publishConsent"];
 
 /** Formulaire « Recommander Ressane » : jamais enregistré par le replay (`data-rr-block`). */
 export function RecommendForm({ onCancel }: { onCancel: () => void }) {
@@ -55,6 +57,7 @@ export function RecommendForm({ onCancel }: { onCancel: () => void }) {
       role: "",
       relation: "colleague",
       text: "",
+      rating: 0,
       linkedinUrl: "",
       email: "",
       publishConsent: false,
@@ -71,6 +74,7 @@ export function RecommendForm({ onCancel }: { onCancel: () => void }) {
         role: values.role,
         relation: values.relation,
         text: values.text,
+        rating: values.rating,
         linkedinUrl: values.linkedinUrl || undefined,
         email: values.email || undefined,
         publishConsent: true,
@@ -152,6 +156,15 @@ export function RecommendForm({ onCancel }: { onCancel: () => void }) {
               </option>
             ))}
           </Select>
+        )}
+      </Field>
+      <Field label="Note" error={errors.rating?.message}>
+        {() => (
+          <Controller
+            control={control}
+            name="rating"
+            render={({ field }) => <Stars value={field.value || null} onChange={field.onChange} size={22} />}
+          />
         )}
       </Field>
       <Field

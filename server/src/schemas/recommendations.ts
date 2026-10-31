@@ -45,6 +45,8 @@ const name = plainText(2, 80, "Le nom");
 const role = plainText(2, 120, "Le poste");
 const relation = z.enum(RECOMMENDATION_RELATIONS, { error: `Relation attendue : ${RECOMMENDATION_RELATIONS.join(", ")}.` });
 const text = plainText(50, 2000, "Le texte", true);
+/** v1.13 : note en étoiles, 1 à 5. */
+const rating = z.number({ error: "Note de 1 à 5 attendue." }).int({ error: "Note entière attendue." }).min(1, { error: "Au moins 1 étoile." }).max(5, { error: "Au plus 5 étoiles." }).nullable();
 const linkedinUrl = z
   .string({ error: "URL LinkedIn ou null attendue." })
   .trim()
@@ -65,6 +67,7 @@ export const createRecommendationBody = z.object({
   role,
   relation,
   text,
+  rating: rating.optional().transform((v) => v ?? null),
   linkedinUrl: linkedinUrl.optional().transform((v) => v ?? null),
   email: email.optional().transform((v) => v ?? null),
   // R-51 : case non pré-cochée, obligatoire.
@@ -82,6 +85,7 @@ export const updateRecommendationBody = z
     role,
     relation,
     text,
+    rating,
     linkedinUrl,
     featured: z.boolean({ error: "Booléen attendu (true ou false)." }),
     email: z.null({ error: "Seul null est accepté (effacement de l'e-mail)." }),

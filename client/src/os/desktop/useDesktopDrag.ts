@@ -1,5 +1,10 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { updateSettings } from "@/api/settings";
+import { toApiError } from "@/lib/api";
+import { useAuthStore } from "@/store/auth";
 import { useDesktopLayoutStore, type Offset } from "@/store/desktopLayout";
+import { useSettingsStore } from "@/store/settings";
+import { toast } from "@/store/toasts";
 
 const THRESHOLD = 5;
 const STEP = 10;
@@ -18,6 +23,25 @@ function clampOffset(element: HTMLElement, current: Offset, next: Offset): Offse
     x: Math.round(Math.min(Math.max(next.x, -baseLeft), maxX)),
     y: Math.round(Math.min(Math.max(next.y, MENUBAR - baseTop), maxY)),
   };
+}
+
+/**
+ * v1.13 : admin connecté → la position d'arrivée est enregistrée dans les réglages (x/y en % de la zone du bureau,
+ * comme dans Admin > Bureau) ; visiteur → déplacement en mémoire seulement, perdu au rechargement.
+ */
+async function persistPosition(id: string, element: HTMLElement): Promise<void> {
+  if (!useAuthStore.getState().token) return;
+  const rect = element.getBoundingClientRect();
+  const round = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 100) / 100;
+  const x = round((rect.left / window.innerWidth) * 100);
+  const y = round(((rect.top - MENUBAR) / (window.innerHeight - MENUBAR)) * 100);
+  try {
+    const next = await updateSettings({ desktop: { items: [{ id, x, y }] } });
+    useSettingsStore.getState().setSettings(next);
+    useDesktopLayoutStore.getState().setOffset(id, ZERO);
+  } catch (err) {
+    toast.error("Position non enregistrée", toApiError(err).message);
+  }
 }
 
 /**
@@ -75,6 +99,7 @@ export function useDesktopDrag(id: string, label: string, baseStyle?: CSSPropert
     suppressClick.current = true;
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
+    void persistPosition(id, event.currentTarget);
   };
 
   // Un glisser ne doit pas ouvrir l'élément (clic ni double-clic).
@@ -115,6 +140,7 @@ export function useDesktopDrag(id: string, label: string, baseStyle?: CSSPropert
       event.preventDefault();
       setMoving(null);
       announce(`${label} déplacé.`);
+      void persistPosition(id, element);
       return true;
     }
     if (event.key === "Escape") {

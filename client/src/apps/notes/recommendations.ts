@@ -9,6 +9,7 @@ export type PublicRecommendation = {
   role: string;
   relation: Relation;
   text: string;
+  rating: number | null;
   linkedinUrl: string | null;
   featured: boolean;
   order: number;
@@ -20,6 +21,7 @@ export type RecommendationInput = {
   role: string;
   relation: Relation;
   text: string;
+  rating: number;
   linkedinUrl?: string;
   email?: string;
   publishConsent: true;

@@ -10,4 +10,5 @@ export { ConfirmDialog } from "./ConfirmDialog";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { cn } from "./cn";
 export { ResponsiveImage } from "./ResponsiveImage";
+export { PhotoSlides } from "./PhotoSlides";
 export { variantsOf, srcSetOf } from "@/lib/imageVariants";

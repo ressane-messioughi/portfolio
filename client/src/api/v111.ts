@@ -83,6 +83,7 @@ export type Recommendation = {
   role: string;
   relation: RecommendationRelation;
   text: string;
+  rating: number | null;
   linkedinUrl: string | null;
   email: string | null;
   status: RecommendationStatus;
@@ -93,7 +94,7 @@ export type Recommendation = {
   approvedAt: string | null;
 };
 export type RecommendationPatch = Partial<
-  Pick<Recommendation, "status" | "name" | "role" | "relation" | "text" | "linkedinUrl" | "featured">
+  Pick<Recommendation, "status" | "name" | "role" | "relation" | "text" | "rating" | "linkedinUrl" | "featured">
 > & { email?: null };
 export const RECOMMENDATIONS_PATH = "/api/recommendations";
 

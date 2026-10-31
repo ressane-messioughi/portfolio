@@ -266,7 +266,7 @@ export const TERMINAL_COMMANDS_V17: unknown[] = [
   { name: "snake", aliases: [], description: "Jouer à Snake", action: { type: "open-app", appId: "snake" } },
   { name: "chess", aliases: ["echecs"], description: "Jouer aux échecs", action: { type: "open-app", appId: "chess" } },
   { name: "tetris", aliases: [], description: "Jouer à Tetris", action: { type: "open-app", appId: "tetris" } },
-  { name: "con", aliases: ["login"], description: "Connexion admin", action: { type: "system", op: "login" } },
+  { name: "sudo root", aliases: ["su", "login"], description: "Connexion admin", action: { type: "system", op: "login" } },
   { name: "fullscreen", aliases: ["fs"], description: "Plein écran", action: { type: "system", op: "fullscreen" } },
 ];
 

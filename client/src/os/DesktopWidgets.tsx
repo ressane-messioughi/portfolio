@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { useDesktopLayoutStore } from "@/store/desktopLayout";
 import { useDesktopDrag } from "./desktop/useDesktopDrag";
@@ -6,11 +6,10 @@ import { PLACED_LAYER, placedStyle, placement, useDesktopOverrides } from "./des
 import { useListItemMotion, useMotionPreset } from "@/animations";
 import { useAfterLoad } from "@/hooks/useAfterLoad";
 import { CvButton } from "./CvButton";
-import { cn } from "@/components/ui";
-import { ResponsiveImage } from "@/components/ui/ResponsiveImage";
+import { cn, PhotoSlides } from "@/components/ui";
 import { profile } from "@/content/profile";
 import { useClock } from "@/hooks/useClock";
-import { usePhotoWidgetSrc, usePhotoWidgetVariants, useSettingsReady, useSettingsStore } from "@/store/settings";
+import { usePhotoWidgetSlides, useSettingsReady, useSettingsStore } from "@/store/settings";
 import { useWindowsStore } from "@/store/windows";
 import { PHOTO_WIDGET_SIZES } from "./desktopLayout";
 import { dockThickness } from "./dockGeometry";
@@ -52,10 +51,9 @@ function Draggable({
 function PhotoWidget({ index }: { index: number }) {
   const open = useWindowsStore((s) => s.open);
   const size = useSettingsStore((s) => s.settings.photoWidget.size);
-  const src = usePhotoWidgetSrc();
-  const variants = usePhotoWidgetVariants();
+  const slides = usePhotoWidgetSlides();
+  const autoplay = useSettingsStore((s) => s.settings.photoWidget.autoplay);
   const ready = useSettingsReady();
-  const [failed, setFailed] = useState<string | null>(null);
   const appear = useListItemMotion(index);
   const side = PHOTO_WIDGET_SIZES[size] ?? PHOTO_WIDGET_SIZES.medium;
   return (
@@ -69,17 +67,15 @@ function PhotoWidget({ index }: { index: number }) {
       className={`${widgetShell} bg-[radial-gradient(circle_at_50%_30%,#3b5378,#16213a_75%)]`}
       style={{ width: side, height: side }}
     >
-      {ready && failed !== src && (
-        <ResponsiveImage
-          src={src}
-          variants={variants}
+      {ready && (
+        <PhotoSlides
+          slides={slides}
           sizes={`${side}px`}
           priority
-          alt=""
-          draggable={false}
-          data-testid="desktop-photo-widget-image"
-          onError={() => setFailed(src)}
-          className="absolute inset-0 h-full w-full object-cover object-[50%_25%] select-none"
+          autoplay={autoplay}
+          label={`Photos de ${profile.name}`}
+          imageTestId="desktop-photo-widget-image"
+          testId="desktop-photo-slides"
         />
       )}
     </m.button>

@@ -4,6 +4,7 @@ import { notFoundError } from "../utils/HttpError.js";
 import type { JourneyEvent, JourneyService } from "./journey.service.js";
 import { likePattern, paginate, type Paginated } from "./pagination.js";
 import type { ReplayMeta, ReplayService } from "./replay.service.js";
+import type { Visit } from "./visits.service.js";
 
 // API v1.10 §6 duodecies — sessions (admin) : visite + parcours + commandes + métadonnées du replay.
 
@@ -18,6 +19,12 @@ export type SessionSummary = {
   durationSec: number | null;
   counts: { pages: number; apps: number; sites: number; commands: number };
   replay: ReplayMeta | null;
+  /** v1.13 : identité de la visite pour la fiche « visiteur » du replay. */
+  ip: string | null;
+  label: string | null;
+  lang: string | null;
+  visitor: string | null;
+  location: Visit["location"];
 };
 
 type Row = {
@@ -31,6 +38,13 @@ type Row = {
   duration_sec: number | null;
   visitor_hash: string | null;
   lang: string | null;
+  ip: string | null;
+  label: string | null;
+  geo_city: string | null;
+  geo_region: string | null;
+  geo_country: string | null;
+  geo_lat: number | null;
+  geo_lon: number | null;
 };
 
 export function createSessionService(db: Db, deps: { journey: JourneyService; replay: ReplayService }) {
@@ -54,6 +68,14 @@ export function createSessionService(db: Db, deps: { journey: JourneyService; re
     durationSec: r.duration_sec,
     counts: counts.get({ id: r.id }) as SessionSummary["counts"],
     replay: deps.replay.metaFor(r.id),
+    ip: r.ip,
+    label: r.label,
+    lang: r.lang,
+    visitor: r.visitor_hash ? r.visitor_hash.slice(0, 8) : null,
+    location:
+      r.geo_city || r.geo_region || r.geo_country || r.geo_lat !== null
+        ? { city: r.geo_city, region: r.geo_region, country: r.geo_country, latitude: r.geo_lat, longitude: r.geo_lon }
+        : null,
   });
 
   const find = (id: string): Row => {
@@ -101,6 +123,8 @@ export function createSessionService(db: Db, deps: { journey: JourneyService; re
           browser: row.browser,
           lang: row.lang,
           durationSec: row.duration_sec,
+          ip: row.ip,
+          label: row.label,
         },
         events: deps.journey.eventsFor(id),
         replay: deps.replay.metaFor(id),

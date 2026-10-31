@@ -5,7 +5,7 @@ import { CHROME, type Ctx, FIREFOX, gz, newVisit, postChunk, postEvents, replay,
 
 /** Q37 (sessions) — API v1.10 §6 duodecies : GET /api/sessions, détail fusionné, export (droit d'accès), suppression (effacement). */
 
-const SUMMARY_KEYS = ["browser", "counts", "createdAt", "day", "durationSec", "id", "layout", "path", "referrerHost", "replay"];
+const SUMMARY_KEYS = ["browser", "counts", "createdAt", "day", "durationSec", "id", "ip", "label", "lang", "layout", "location", "path", "referrerHost", "replay", "visitor"];
 let ctx: Ctx;
 afterEach(() => ctx?.cleanup());
 const iso = () => ctx.clock.now.toISOString();

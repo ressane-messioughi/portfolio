@@ -220,6 +220,7 @@ function imageUrls(s: SiteSettings): (string | null)[] {
   return [
     s.avatarUrl,
     s.photoWidget.imageUrl,
+    ...s.photoWidget.gallery,
     s.wallpaperImageUrl,
     s.wallpaperVideoPosterUrl,
     ...s.desktop.items.map((i) => i.iconUrl),

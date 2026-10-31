@@ -113,6 +113,9 @@ export function SessionsTab({ onOpen }: { onOpen: (id: string) => void }) {
               >
                 <span className="w-[120px] text-white/65 tabular-nums">{dateTime.format(new Date(s.createdAt))}</span>
                 <span className="font-mono text-[11.5px] text-white/85">{s.id.slice(0, 8)}</span>
+                {s.label && <span className="font-semibold text-white/90">{s.label}</span>}
+                <span className="font-mono text-[11.5px] text-white/70">{s.ip ?? "—"}</span>
+                {s.location && <span className="text-white/60">{s.location.city ?? s.location.country ?? ""}</span>}
                 <span className="text-white/70">
                   {LAYOUT_LABELS[s.layout]} · {BROWSER_LABELS[s.browser]}
                 </span>

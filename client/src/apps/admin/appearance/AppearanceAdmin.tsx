@@ -1,5 +1,17 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Check, Eye, FileText, Film, ImagePlus, Plus, RotateCcw, Upload } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FileText,
+  Film,
+  ImagePlus,
+  Plus,
+  RotateCcw,
+  Upload,
+  X,
+} from "lucide-react";
 import { updateSettings } from "@/api/settings";
 import type { HeadlineBackdrop, PhotoWidgetSize, SiteSettings, SiteSettingsPatch } from "@/api/types";
 import { ACCEPTED_IMAGE_TYPES } from "@/api/uploads";
@@ -268,6 +280,8 @@ export function AppearanceAdmin() {
   const wallpaperInput = useRef<HTMLInputElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const galleryUpload = useImageUpload();
+  const galleryInput = useRef<HTMLInputElement>(null);
   const cvUpload = useFileUpload("pdf");
   const videoUpload = useFileUpload("video");
   const posterUpload = useImageUpload();
@@ -681,6 +695,100 @@ export function AppearanceAdmin() {
           {(photoUpload.error ?? fieldErrors["photoWidget.imageUrl"]) && (
             <p role="alert" className="px-3.5 py-2.5 text-[12px] text-[#ff8a84]">
               {photoUpload.error ?? fieldErrors["photoWidget.imageUrl"]}
+            </p>
+          )}
+          <SettingsRow
+            label="Photos supplémentaires"
+            description={`Elles défilent de gauche à droite après l'image principale (${settings.photoWidget.gallery.length}/11).`}
+          >
+            <Button
+              size="sm"
+              icon={<ImagePlus size={13} aria-hidden="true" />}
+              disabled={busy || settings.photoWidget.gallery.length >= 11}
+              onClick={() => galleryInput.current?.click()}
+              data-testid="appearance-photo-gallery-add"
+            >
+              {galleryUpload.uploading ? `${Math.round((galleryUpload.progress ?? 0) * 100)} %` : "Ajouter…"}
+            </Button>
+          </SettingsRow>
+          {settings.photoWidget.gallery.length > 0 && (
+            <ul className="flex flex-wrap gap-2 px-3.5 py-2.5" data-testid="appearance-photo-gallery">
+              {settings.photoWidget.gallery.map((ref, i, list) => {
+                const move = (to: number) => {
+                  const next = [...list];
+                  next.splice(to, 0, ...next.splice(i, 1));
+                  void save({ photoWidget: { gallery: next } }, "Ordre des photos mis à jour");
+                };
+                return (
+                  <li
+                    key={`${ref}-${i}`}
+                    className="group relative size-[72px] overflow-hidden rounded-[10px] hairline"
+                  >
+                    <img src={assetUrl(ref)} alt="" className="size-full object-cover" />
+                    <span className="absolute inset-x-0 bottom-0 flex justify-between bg-black/55 p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                      <button
+                        type="button"
+                        aria-label="Avancer"
+                        disabled={busy || i === 0}
+                        onClick={() => move(i - 1)}
+                        className="rounded p-0.5 text-white disabled:opacity-30"
+                      >
+                        <ChevronLeft size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Retirer la photo"
+                        disabled={busy}
+                        onClick={() =>
+                          void save({ photoWidget: { gallery: list.filter((_, k) => k !== i) } }, "Photo retirée")
+                        }
+                        className="rounded p-0.5 text-[#ff8a84]"
+                        data-testid="appearance-photo-gallery-remove"
+                      >
+                        <X size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Reculer"
+                        disabled={busy || i === list.length - 1}
+                        onClick={() => move(i + 1)}
+                        className="rounded p-0.5 text-white disabled:opacity-30"
+                      >
+                        <ChevronRight size={12} />
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <SettingsRow label="Défilement automatique" description="Toutes les 6 secondes, en pause au survol.">
+            <Switch
+              label="Défilement automatique"
+              checked={settings.photoWidget.autoplay}
+              disabled={busy || settings.photoWidget.gallery.length === 0}
+              onChange={(autoplay) =>
+                void save(
+                  { photoWidget: { autoplay } },
+                  autoplay ? "Défilement automatique activé" : "Défilement automatique coupé",
+                )
+              }
+              data-testid="appearance-photo-autoplay"
+            />
+          </SettingsRow>
+          {fileInput(galleryInput, "Ajouter une photo au widget", "appearance-photo-gallery-input", (file) => {
+            void (async () => {
+              const url = await uploadWith(galleryUpload, file);
+              if (url)
+                await save(
+                  { photoWidget: { gallery: [...useSettingsStore.getState().settings.photoWidget.gallery, url] } },
+                  "Photo ajoutée",
+                );
+            })();
+          })}
+          {(galleryUpload.error ?? fieldErrors["photoWidget.gallery"]) && (
+            <p role="alert" className="px-3.5 py-2.5 text-[12px] text-[#ff8a84]">
+              {galleryUpload.error ?? fieldErrors["photoWidget.gallery"]}
             </p>
           )}
         </SettingsGroup>

@@ -11,6 +11,7 @@ import { toast } from "@/store/toasts";
 import { ReplayPlayer } from "./ReplayPlayer";
 import { formatDuration } from "./VisitsChart";
 import { BROWSER_LABELS, LAYOUT_LABELS } from "./VisitsStatsTab";
+import { VisitorCard } from "./VisitorCard";
 
 const time = new Intl.DateTimeFormat("fr-FR", { timeStyle: "medium" });
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
@@ -152,9 +153,13 @@ export function SessionDetail({ id, onBack }: { id: string; onBack: () => void }
       ) : data ? (
         <>
           <header>
-            <h3 className="font-mono text-[13px] text-white select-all" data-testid="session-id">
-              {data.session.id}
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-mono text-[13px] text-white select-all" data-testid="session-id">
+                {data.session.label ? <span className="mr-2 font-sans font-semibold">{data.session.label}</span> : null}
+                {data.session.id}
+              </h3>
+              <VisitorCard session={data.session} />
+            </div>
             <p className="mt-0.5 text-[12px] text-white/60">
               {dateTime.format(new Date(data.session.createdAt))} · {LAYOUT_LABELS[data.session.layout]} ·{" "}
               {BROWSER_LABELS[data.session.browser]} · entrée <span className="font-mono">{data.session.path}</span> ·{" "}

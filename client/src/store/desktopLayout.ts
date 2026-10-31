@@ -16,6 +16,7 @@ type DesktopLayoutState = {
 /**
  * Disposition du bureau modifiée par le visiteur (glisser-déposer, clavier). Volontairement NON persistée :
  * au rechargement, tout revient aux positions par défaut (celles de l'admin à partir de la v1.7).
+ * v1.13 : un admin connecté enregistre la position d'arrivée dans les réglages (useDesktopDrag).
  */
 export const useDesktopLayoutStore = create<DesktopLayoutState>()((set) => ({
   offsets: {},

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import { SETTINGS_PATH } from "@/api/settings";
 import { ACCENT_COLORS } from "@/api/types";
@@ -93,7 +93,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   wallpaperVideoPosterUrl: null,
   avatarUrl: null,
   cvUrl: "/assets/CV-MESSIOUGHI-RESSANE.pdf",
-  photoWidget: { enabled: true, imageUrl: null, size: "medium" },
+  photoWidget: { enabled: true, imageUrl: null, size: "medium", gallery: [], autoplay: true },
   headline: {
     enabled: true,
     backdrop: "glass",
@@ -382,6 +382,22 @@ export function usePhotoWidgetVariants(): ImageVariants | undefined {
   const imageUrl = useSettingsStore((s) => s.settings.photoWidget.imageUrl);
   const avatarUrl = useSettingsStore((s) => s.settings.avatarUrl);
   return useSettingsImageVariants(imageUrl ?? avatarUrl);
+}
+
+/** v1.13 : toutes les photos du widget (la principale puis la galerie), URL résolues + variantes. */
+export type PhotoSlide = { src: string; variants: ImageVariants | undefined };
+export function usePhotoWidgetSlides(): PhotoSlide[] {
+  const imageUrl = useSettingsStore((s) => s.settings.photoWidget.imageUrl);
+  const gallery = useSettingsStore((s) => s.settings.photoWidget.gallery);
+  const avatarUrl = useSettingsStore((s) => s.settings.avatarUrl);
+  const variants = useSettingsStore((s) => s.settings.imageVariants);
+  return useMemo(() => {
+    const first = imageUrl ?? avatarUrl;
+    return [
+      { src: first ? assetUrl(first) : "/assets/avatar-hd.webp", variants: first ? variants?.[first] : undefined },
+      ...(Array.isArray(gallery) ? gallery : []).map((ref) => ({ src: assetUrl(ref), variants: variants?.[ref] })),
+    ];
+  }, [imageUrl, gallery, avatarUrl, variants]);
 }
 
 /** Image du widget photo : `photoWidget.imageUrl`, sinon photo de profil, sinon portrait par défaut. */

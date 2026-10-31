@@ -28,6 +28,7 @@ import { SettingsGroup, SettingsRow } from "../../shared/SettingsGroup";
 import { SectionHeader } from "../SectionHeader";
 import { useAdminList } from "../useAdminList";
 import { useSettingsSave } from "../useSettingsSave";
+import { Stars } from "@/apps/notes/Stars";
 
 const STATUS_LABELS: Record<RecommendationStatus, string> = {
   pending: "En attente",
@@ -55,6 +56,7 @@ function EditForm({
     role: item.role,
     relation: item.relation,
     text: item.text,
+    rating: item.rating,
     linkedinUrl: item.linkedinUrl ?? "",
   });
   return (
@@ -123,6 +125,9 @@ function EditForm({
             />
           </>
         )}
+      </Field>
+      <Field label="Note" className="sm:col-span-2">
+        {() => <Stars value={draft.rating} onChange={(rating) => setDraft({ ...draft, rating })} size={18} />}
       </Field>
       <Field label={`Texte (${draft.text.length}/2000)`} error={errors.text} className="sm:col-span-2">
         {(field) => (
@@ -296,6 +301,7 @@ export function RecommendationsAdmin({ onPendingChange }: { onPendingChange: () 
                       </span>
                     )}
                   </header>
+                  <Stars value={item.rating} size={12} className="mt-1" />
                   <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-line text-white/80">{item.text}</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-white/60">
                     {item.linkedinUrl && (

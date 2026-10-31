@@ -59,7 +59,9 @@ function VisitLabel({ visit, onSaved }: { visit: Visit; onSaved: () => void }) {
       title="Renommer"
       data-testid="visits-label"
     >
-      <span className={cn("truncate", visit.label ? "text-white/90" : "text-white/35")}>{visit.label ?? "Sans nom"}</span>
+      <span className={cn("truncate", visit.label ? "text-white/90" : "text-white/35")}>
+        {visit.label ?? "Sans nom"}
+      </span>
       <Pencil size={11} className="shrink-0 text-white/30 group-hover:text-accent-soft" />
     </button>
   );
@@ -225,7 +227,19 @@ export function VisitsHistoryTab({ onOpenSession }: { onOpenSession: (id: string
           >
             <thead className="text-left text-[11.5px] text-white/55">
               <tr>
-                {["Nom", "Date et heure", "IP", "Localisation", "Page", "Origine", "Interface", "Navigateur", "Langue", "Durée", "Session"].map((h) => (
+                {[
+                  "Nom",
+                  "Date et heure",
+                  "IP",
+                  "Localisation",
+                  "Page",
+                  "Origine",
+                  "Interface",
+                  "Navigateur",
+                  "Langue",
+                  "Durée",
+                  "Session",
+                ].map((h) => (
                   <th key={h} scope="col" className="border-b border-white/10 py-1.5 pr-3 font-medium">
                     {h}
                   </th>

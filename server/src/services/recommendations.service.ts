@@ -18,6 +18,7 @@ export type Recommendation = {
   role: string;
   relation: string;
   text: string;
+  rating: number | null;
   linkedinUrl: string | null;
   email: string | null;
   status: RecommendationStatus;
@@ -29,7 +30,7 @@ export type Recommendation = {
 };
 export type PublicRecommendation = Pick<
   Recommendation,
-  "id" | "name" | "role" | "relation" | "text" | "linkedinUrl" | "featured" | "order" | "approvedAt"
+  "id" | "name" | "role" | "relation" | "text" | "rating" | "linkedinUrl" | "featured" | "order" | "approvedAt"
 >;
 
 type Row = {
@@ -38,6 +39,7 @@ type Row = {
   role: string;
   relation: string;
   text: string;
+  rating: number | null;
   linkedin_url: string | null;
   email: string | null;
   status: RecommendationStatus;
@@ -54,6 +56,7 @@ const toRec = (r: Row): Recommendation => ({
   role: r.role,
   relation: r.relation,
   text: r.text,
+  rating: r.rating,
   linkedinUrl: r.linkedin_url,
   email: r.email,
   status: r.status,
@@ -69,6 +72,7 @@ const toPublic = (r: Recommendation): PublicRecommendation => ({
   role: r.role,
   relation: r.relation,
   text: r.text,
+  rating: r.rating,
   linkedinUrl: r.linkedinUrl,
   featured: r.featured,
   order: r.order,
@@ -105,11 +109,11 @@ export function createRecommendationService(deps: {
   const countPending = db.prepare("SELECT COUNT(*) AS n FROM recommendations WHERE status = 'pending'");
   const nextApprovedOrder = db.prepare("SELECT COALESCE(MAX(sort_order) + 1, 0) AS n FROM recommendations WHERE status = 'approved'");
   const insert = db.prepare(
-    `INSERT INTO recommendations (name, role, relation, text, linkedin_url, email, status, featured, sort_order, created_at, updated_at)
-     VALUES (@name, @role, @relation, @text, @linkedinUrl, @email, 'pending', 0, 0, @now, @now)`,
+    `INSERT INTO recommendations (name, role, relation, text, rating, linkedin_url, email, status, featured, sort_order, created_at, updated_at)
+     VALUES (@name, @role, @relation, @text, @rating, @linkedinUrl, @email, 'pending', 0, 0, @now, @now)`,
   );
   const update = db.prepare(
-    `UPDATE recommendations SET name = @name, role = @role, relation = @relation, text = @text, linkedin_url = @linkedinUrl,
+    `UPDATE recommendations SET name = @name, role = @role, relation = @relation, text = @text, rating = @rating, linkedin_url = @linkedinUrl,
        email = @email, status = @status, featured = @featured, sort_order = @order, approved_at = @approvedAt,
        rejected_at = @rejectedAt, updated_at = @now
      WHERE id = @id`,
@@ -167,6 +171,7 @@ export function createRecommendationService(deps: {
           role: input.role ?? c.role,
           relation: input.relation ?? c.relation,
           text: input.text ?? c.text,
+          rating: input.rating !== undefined ? input.rating : c.rating,
           linkedinUrl: input.linkedinUrl !== undefined ? input.linkedinUrl : c.linkedin_url,
           email,
           status,

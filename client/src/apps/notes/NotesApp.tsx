@@ -6,6 +6,7 @@ import { EXTERNAL_LINK, linkLabel } from "@/lib/openUrl";
 import { SidebarHeading } from "../shared/MacSidebar";
 import { RecommendForm } from "./RecommendForm";
 import { RECOMMENDATIONS_PATH, RELATION_LABELS, isLinkedinUrl, type PublicRecommendation } from "./recommendations";
+import { Stars } from "./Stars";
 
 /** Jaune de l'app Notes (accent propre à l'app, comme dans macOS). */
 const NOTES_YELLOW = "#e6b422";
@@ -181,6 +182,7 @@ export default function NotesApp() {
                 <p className="mt-0.5 text-[13px] text-white/70">
                   {selected.role} · {RELATION_LABELS[selected.relation]}
                 </p>
+                <Stars value={selected.rating} size={16} className="mt-2" />
                 <p className="mt-4 text-[14.5px] leading-relaxed whitespace-pre-line text-white/90">{selected.text}</p>
                 {selected.linkedinUrl && isLinkedinUrl(selected.linkedinUrl) && (
                   <a

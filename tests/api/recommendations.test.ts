@@ -14,8 +14,8 @@ import { ALLOWED_ORIGIN, ISO_RE, baseEnv, bearer, buildApp, detailPaths, expectA
 const BASE = "/api/recommendations";
 const DAY = 24 * 3600_000;
 const MSG = "Merci ! Votre recommandation sera visible après validation par Ressane.";
-const FULL_KEYS = ["approvedAt", "createdAt", "email", "featured", "id", "linkedinUrl", "name", "order", "relation", "role", "status", "text", "updatedAt"];
-const PUBLIC_KEYS = ["approvedAt", "featured", "id", "linkedinUrl", "name", "order", "relation", "role", "text"];
+const FULL_KEYS = ["approvedAt", "createdAt", "email", "featured", "id", "linkedinUrl", "name", "order", "rating", "relation", "role", "status", "text", "updatedAt"];
+const PUBLIC_KEYS = ["approvedAt", "featured", "id", "linkedinUrl", "name", "order", "rating", "relation", "role", "text"];
 const TEXT = "Ressane est un développeur rigoureux, curieux et agréable ; je le recommande sans réserve pour tout projet web.";
 const SAME = { Origin: ALLOWED_ORIGIN, "Sec-Fetch-Site": "same-origin" };
 
@@ -138,6 +138,9 @@ describe("validations (400)", () => {
     ["LinkedIn avec port", { linkedinUrl: "https://www.linkedin.com:8443/in/a" }, "linkedinUrl"],
     ["LinkedIn en http:", { linkedinUrl: "http://www.linkedin.com/in/a" }, "linkedinUrl"],
     ["LinkedIn punycode xn--", { linkedinUrl: "https://xn--linkedn-1ya.com/in/a" }, "linkedinUrl"],
+    ["note 6", { rating: 6 }, "rating"],
+    ["note 0", { rating: 0 }, "rating"],
+    ["note 3.5", { rating: 3.5 }, "rating"],
     ["LinkedIn sous-domaine punycode", { linkedinUrl: "https://xn--80ak6aa92e.linkedin.com/in/a" }, "linkedinUrl"],
     ["LinkedIn javascript:", { linkedinUrl: "javascript:alert(1)" }, "linkedinUrl"],
     ["LinkedIn non URL", { linkedinUrl: "linkedin.com/in/a" }, "linkedinUrl"],

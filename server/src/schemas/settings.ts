@@ -19,7 +19,9 @@ export type HeadlineBackdrop = (typeof HEADLINE_BACKDROPS)[number];
 export const DEFAULT_SCENE = "city-night";
 /** v1.6 : CV par défaut (fichier statique du client). */
 export const DEFAULT_CV_URL = "/assets/CV-MESSIOUGHI-RESSANE.pdf";
-export const DEFAULT_PHOTO_WIDGET = { enabled: true, imageUrl: null, size: "medium" } as const;
+/** v1.13 : `gallery` = photos supplémentaires après `imageUrl` (défilement gauche/droite), `autoplay` = défilement auto. */
+export const MAX_PHOTO_GALLERY = 11;
+export const DEFAULT_PHOTO_WIDGET = { enabled: true, imageUrl: null as string | null, size: "medium" as PhotoWidgetSize, gallery: [] as string[], autoplay: true };
 export const DEFAULT_HEADLINE = {
   enabled: true,
   backdrop: "glass" as HeadlineBackdrop,
@@ -723,7 +725,18 @@ export const updateSettingsBody = z
     wallpaperVideoPosterUrl: nullableSettingsUrl,
     avatarUrl: nullableSettingsUrl,
     cvUrl: requiredSettingsUrl,
-    photoWidget: nestedPatch({ enabled: bool, imageUrl: nullableSettingsUrl, size: photoWidgetSize }, "photoWidget"),
+    photoWidget: nestedPatch(
+      {
+        enabled: bool,
+        imageUrl: nullableSettingsUrl,
+        size: photoWidgetSize,
+        gallery: z
+          .array(nullableSettingsUrl.unwrap().pipe(z.string({ error: URL_ERROR })), { error: "Liste d'images attendue." })
+          .max(MAX_PHOTO_GALLERY, { error: `Au plus ${MAX_PHOTO_GALLERY} photos supplémentaires.` }),
+        autoplay: bool,
+      },
+      "photoWidget",
+    ),
     headline: nestedPatch({ enabled: bool, backdrop: headlineBackdrop, title: headlineTitle, subtitle: headlineSubtitle }, "headline"),
     widgets: nestedPatch({ calendar: bool }, "widgets"),
     desktop: nestedPatch({ items: desktopItemsPatch, shortcuts: desktopShortcuts }, "desktop"),
@@ -778,6 +791,8 @@ export const storedPhotoWidget = z.object({
   enabled: stored(z.boolean(), DEFAULT_PHOTO_WIDGET.enabled),
   imageUrl: stored(z.string().nullable(), DEFAULT_PHOTO_WIDGET.imageUrl),
   size: stored(photoWidgetSize, DEFAULT_PHOTO_WIDGET.size),
+  gallery: stored(z.array(z.string()).max(MAX_PHOTO_GALLERY), []),
+  autoplay: stored(z.boolean(), DEFAULT_PHOTO_WIDGET.autoplay),
 });
 export type PhotoWidget = z.infer<typeof storedPhotoWidget>;
 
