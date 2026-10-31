@@ -4,16 +4,12 @@ import { createPortal } from "react-dom";
 import { m } from "framer-motion";
 import { useMotionPreset } from "@/animations";
 import { visibleApps, type AppDefinition } from "@/apps/registry";
-import { useFetch } from "@/hooks/useFetch";
 import { useIsAuthenticated } from "@/store/auth";
 import { useWindowsStore } from "@/store/windows";
 import { useColorScheme } from "@/store/theme";
 import { getDockIconRect } from "../dockRegistry";
 import { prefetchApp } from "../prefetch";
 
-/** Page publiée affichée dans le dossier « Applications » (`showInDock`, API §6 quindecies). */
-type DockPage = { slug: string; title: string; icon: string | null; showInDock: boolean };
-type PagesResponse = { items: DockPage[] };
 
 /** Apps jamais listées : jeux (dans « Jeux »), Aperçu (s'ouvre avec un document). */
 const HIDDEN = new Set(["snake", "chess", "tetris", "preview"]);
@@ -33,7 +29,6 @@ export function AppsStack({ onClose, position }: { onClose: () => void; position
   const scheme = useColorScheme();
   const authenticated = useIsAuthenticated();
   const open = useWindowsStore((s) => s.open);
-  const pages = useFetch<PagesResponse>("/api/pages");
   const grid = useRef<HTMLDivElement>(null);
 
   const apps: AppDefinition[] = visibleApps(authenticated)
@@ -47,14 +42,6 @@ export function AppsStack({ onClose, position }: { onClose: () => void; position
       open: () => open(app.id),
       prefetch: () => prefetchApp(app.id),
     })),
-    ...(pages.data?.items ?? [])
-      .filter((page) => page.showInDock)
-      .map((page) => ({
-        key: `page-${page.slug}`,
-        title: page.title,
-        icon: page.icon ?? "/icons/pages.svg",
-        open: () => open("pages", [page.slug]),
-      })),
   ];
 
   const anchor = getDockIconRect("applications");

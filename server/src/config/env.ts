@@ -40,6 +40,7 @@ export type Config = {
     errorTtlMs: number;
     timeoutMs: number;
   };
+  push: { publicKey: string | null; privateKey: string | null; subject: string };
   mail: {
     enabled: boolean;
     host: string | null;
@@ -260,6 +261,10 @@ const envSchema = z
     MAIL_FROM: optionalString,
     MAIL_TO: z.string().pipe(z.email({ error: "e-mail invalide" })).optional(),
     GEOIP_DB_PATH: optionalString,
+    // v1.13 : notifications push (Web Push). Sans les deux clés : désactivées.
+    VAPID_PUBLIC_KEY: optionalString,
+    VAPID_PRIVATE_KEY: optionalString,
+    VAPID_SUBJECT: optionalString,
     GITHUB_USERNAME: z
       .string()
       .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, { error: "nom d'utilisateur GitHub invalide" })
@@ -394,6 +399,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       username: e.GITHUB_USERNAME ?? null,
       token: e.GITHUB_TOKEN ?? null,
       ...GITHUB_DEFAULTS,
+    },
+    push: {
+      publicKey: e.VAPID_PUBLIC_KEY ?? null,
+      privateKey: e.VAPID_PRIVATE_KEY ?? null,
+      subject: e.VAPID_SUBJECT ?? (mailTo ? `mailto:${mailTo}` : "mailto:admin@example.com"),
     },
     mail: {
       enabled: e.MAIL_ENABLED && smtpHost !== null && mailTo !== null,

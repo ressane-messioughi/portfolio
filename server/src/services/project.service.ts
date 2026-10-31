@@ -3,6 +3,8 @@ import type { ProjectInput } from "../schemas/project.js";
 import { HttpError, notFoundError } from "../utils/HttpError.js";
 import { slugify, uniqueSlug } from "../utils/slugify.js";
 import { NO_VARIANTS, type VariantResolver } from "./imageVariants.js";
+import { blockMediaUrls, mediaCapIssue, parseStoredBlocks, type Block } from "../schemas/blocks.js";
+import { validationError } from "../utils/HttpError.js";
 
 export type Project = {
   id: number;
@@ -11,6 +13,7 @@ export type Project = {
   year: number | null;
   tagline: string;
   description: string;
+  blocks: Block[] | null;
   highlights: string[];
   stack: string[];
   coverImage: string | null;
@@ -31,6 +34,7 @@ type ProjectRow = {
   year: number | null;
   tagline: string;
   description: string;
+  blocks: string | null;
   highlights: string;
   stack: string;
   cover_image: string | null;
@@ -57,6 +61,7 @@ function rowToProject(row: ProjectRow): Project {
     year: row.year,
     tagline: row.tagline,
     description: row.description,
+    blocks: row.blocks === null || row.blocks === undefined ? null : parseStoredBlocks(row.blocks),
     highlights: parseList(row.highlights),
     stack: parseList(row.stack),
     coverImage: row.cover_image,
@@ -77,7 +82,7 @@ export function createProjectService(db: Db, variants: VariantResolver = NO_VARI
   // v1.8.1 : variantes WebP des images /uploads de l'objet.
   const toProject = (row: ProjectRow) => {
     const p = rowToProject(row);
-    return { ...p, imageVariants: variants.collect([p.coverImage, ...p.gallery]) };
+    return { ...p, imageVariants: variants.collect([p.coverImage, ...p.gallery, ...blockMediaUrls(p.blocks ?? [])]) };
   };
   const findRowById = (id: number) =>
     db.prepare("SELECT * FROM projects WHERE id = ?").get(id) as ProjectRow | undefined;
@@ -85,11 +90,14 @@ export function createProjectService(db: Db, variants: VariantResolver = NO_VARI
     (db.prepare("SELECT id FROM projects WHERE slug = ?").get(slug) as { id: number } | undefined)?.id;
 
   function columns(input: ProjectInput) {
+    const cap = mediaCapIssue(input.blocks, [input.coverImage, ...input.gallery]);
+    if (cap) throw validationError([cap]);
     return {
       title: input.title,
       year: input.year,
       tagline: input.tagline,
       description: input.description,
+      blocks: input.blocks && input.blocks.length > 0 ? JSON.stringify(input.blocks) : null,
       highlights: JSON.stringify(input.highlights),
       stack: JSON.stringify(input.stack),
       cover_image: input.coverImage,
@@ -129,9 +137,9 @@ export function createProjectService(db: Db, variants: VariantResolver = NO_VARI
         const now = new Date().toISOString();
         const result = db
           .prepare(
-            `INSERT INTO projects (slug, title, year, tagline, description, highlights, stack, cover_image, gallery,
+            `INSERT INTO projects (slug, title, year, tagline, description, blocks, highlights, stack, cover_image, gallery,
                demo_url, repo_url, featured, published, sort_order, created_at, updated_at)
-             VALUES (@slug, @title, @year, @tagline, @description, @highlights, @stack, @cover_image, @gallery,
+             VALUES (@slug, @title, @year, @tagline, @description, @blocks, @highlights, @stack, @cover_image, @gallery,
                @demo_url, @repo_url, @featured, @published, @sort_order, @now, @now)`,
           )
           .run({ ...columns(input), slug, sort_order: max === null ? 0 : max + 1, now });
@@ -148,7 +156,7 @@ export function createProjectService(db: Db, variants: VariantResolver = NO_VARI
         const owner = slugOwner(slug);
         if (owner !== undefined && owner !== id) throw slugTaken;
         db.prepare(
-          `UPDATE projects SET slug = @slug, title = @title, year = @year, tagline = @tagline, description = @description,
+          `UPDATE projects SET slug = @slug, title = @title, year = @year, tagline = @tagline, description = @description, blocks = @blocks,
              highlights = @highlights, stack = @stack, cover_image = @cover_image, gallery = @gallery,
              demo_url = @demo_url, repo_url = @repo_url, featured = @featured, published = @published, updated_at = @now
            WHERE id = @id`,

@@ -21,6 +21,9 @@ export const DEFAULT_SCENE = "city-night";
 export const DEFAULT_CV_URL = "/assets/CV-MESSIOUGHI-RESSANE.pdf";
 /** v1.13 : `gallery` = photos supplémentaires après `imageUrl` (défilement gauche/droite), `autoplay` = défilement auto. */
 export const MAX_PHOTO_GALLERY = 11;
+/** v1.13 : diaporama de fond d'écran. `enabled` = proposé dans le Centre de contrôle, `default` = mode par défaut. */
+export const MAX_SLIDESHOW_IMAGES = 30;
+export const DEFAULT_WALLPAPER_SLIDESHOW = { enabled: false, default: false, images: [] as string[], intervalSec: 15 };
 export const DEFAULT_PHOTO_WIDGET = { enabled: true, imageUrl: null as string | null, size: "medium" as PhotoWidgetSize, gallery: [] as string[], autoplay: true };
 export const DEFAULT_HEADLINE = {
   enabled: true,
@@ -28,7 +31,22 @@ export const DEFAULT_HEADLINE = {
   title: "Ressane Messioughi",
   subtitle: "Développeur Web Junior · React · Node.js · Express",
 } as const;
-export const DEFAULT_WIDGETS = { calendar: true } as const;
+/** v1.13 : widget Compétences + widgets personnalisés (bureau et iPhone). */
+export const WIDGET_SIZES = ["small", "wide", "large"] as const;
+export const WIDGET_BACKGROUNDS = ["glass", "dark", "light", "accent", "color", "image"] as const;
+export const CUSTOM_WIDGET_KINDS = ["note", "link", "image", "countdown", "clock", "skills", "quote"] as const;
+export const MAX_CUSTOM_WIDGETS = 20;
+export const MAX_WIDGET_SKILLS = 60;
+export const DEFAULT_SKILLS_WIDGET = {
+  enabled: true,
+  ios: true,
+  title: "Compétences",
+  size: "large" as (typeof WIDGET_SIZES)[number],
+  items: [] as string[],
+  showLabels: true,
+  background: "glass" as (typeof WIDGET_BACKGROUNDS)[number],
+};
+export const DEFAULT_WIDGETS = { calendar: true, skills: DEFAULT_SKILLS_WIDGET, custom: [] as CustomWidget[] };
 
 // v1.7 — disposition du bureau.
 export const DESKTOP_ITEM_ID = /^(app|widget|shortcut):[a-z0-9-]{1,40}$/;
@@ -279,6 +297,56 @@ const bootFields = {
 };
 
 /** Objet imbriqué de PATCH : tous champs facultatifs, au moins un champ reconnu (sinon 400 au chemin de l'objet). */
+// --- v1.13 : widgets (Compétences, personnalisés) ---
+
+const widgetText = (max: number) =>
+  z.string({ error: "Texte attendu." }).trim().max(max, { error: `Au plus ${max} caractères.` });
+const widgetUrl = nullableSettingsUrl;
+const widgetSkills = z
+  .array(widgetText(40).pipe(z.string().min(1, { error: "Nom de compétence vide." })), { error: "Liste attendue." })
+  .max(MAX_WIDGET_SKILLS, { error: `Au plus ${MAX_WIDGET_SKILLS} compétences.` });
+const widgetSize = z.enum(WIDGET_SIZES, { error: "Taille attendue : small, wide ou large." });
+const widgetBackground = z.enum(WIDGET_BACKGROUNDS, {
+  error: "Fond attendu : glass, dark, light, accent, color ou image.",
+});
+const hexColor = z
+  .string({ error: "Couleur attendue (#rrggbb)." })
+  .regex(/^#[0-9a-fA-F]{6}$/, { error: "Couleur attendue (#rrggbb)." })
+  .nullable();
+
+const skillsWidgetBody = z.object({
+  enabled: z.boolean({ error: BOOLEAN_ERROR }),
+  ios: z.boolean({ error: BOOLEAN_ERROR }),
+  title: widgetText(40),
+  size: widgetSize,
+  items: widgetSkills,
+  showLabels: z.boolean({ error: BOOLEAN_ERROR }),
+  background: widgetBackground,
+});
+
+const customWidget = z.object({
+  id: z.string({ error: "Identifiant attendu." }).regex(/^[a-z0-9-]{1,30}$/, { error: "Identifiant invalide." }),
+  kind: z.enum(CUSTOM_WIDGET_KINDS, { error: `Type attendu : ${CUSTOM_WIDGET_KINDS.join(", ")}.` }),
+  enabled: z.boolean({ error: BOOLEAN_ERROR }),
+  ios: z.boolean({ error: BOOLEAN_ERROR }),
+  title: widgetText(60),
+  text: widgetText(500),
+  url: widgetUrl,
+  imageUrl: widgetUrl,
+  /** countdown : date cible ISO ; clock : fuseau IANA. */
+  date: z.string({ error: "Date attendue." }).max(40).nullable(),
+  timezone: z.string({ error: "Fuseau horaire attendu." }).regex(/^[A-Za-z_]+(\/[A-Za-z_+-]+){0,2}$/, { error: "Fuseau horaire invalide." }).nullable(),
+  items: widgetSkills,
+  size: widgetSize,
+  background: widgetBackground,
+  color: hexColor,
+});
+export type CustomWidget = z.infer<typeof customWidget>;
+const customWidgetsBody = z
+  .array(customWidget, { error: "Liste de widgets attendue." })
+  .max(MAX_CUSTOM_WIDGETS, { error: `Au plus ${MAX_CUSTOM_WIDGETS} widgets.` })
+  .refine((list) => new Set(list.map((w) => w.id)).size === list.length, { error: "Identifiants de widgets en double." });
+
 const nestedPatch = <T extends z.ZodRawShape>(shape: T, name: string) =>
   z
     .object(shape, { error: `Objet attendu pour « ${name} ».` })
@@ -738,13 +806,28 @@ export const updateSettingsBody = z
       "photoWidget",
     ),
     headline: nestedPatch({ enabled: bool, backdrop: headlineBackdrop, title: headlineTitle, subtitle: headlineSubtitle }, "headline"),
-    widgets: nestedPatch({ calendar: bool }, "widgets"),
+    widgets: nestedPatch({ calendar: bool, skills: skillsWidgetBody, custom: customWidgetsBody }, "widgets"),
     desktop: nestedPatch({ items: desktopItemsPatch, shortcuts: desktopShortcuts }, "desktop"),
     boot: nestedPatch(bootFields, "boot"),
     linkedin: nestedPatch(linkedinFields, "linkedin"),
     accentColor,
     cvButton: nestedPatch({ enabled: bool, label: cvButtonLabel, desktopPlacement: cvButtonPlacement, ios: bool }, "cvButton"),
     visitorWidget: nestedPatch({ enabled: bool, ios: bool, showToday: bool }, "visitorWidget"),
+    wallpaperSlideshow: nestedPatch(
+      {
+        enabled: bool,
+        default: bool,
+        images: z
+          .array(nullableSettingsUrl.unwrap().pipe(z.string({ error: URL_ERROR })), { error: "Liste d'images attendue." })
+          .max(MAX_SLIDESHOW_IMAGES, { error: `Au plus ${MAX_SLIDESHOW_IMAGES} images.` }),
+        intervalSec: z
+          .number({ error: "Durée en secondes attendue." })
+          .int({ error: "Durée en secondes attendue (entier)." })
+          .min(3, { error: "Entre 3 et 600 secondes." })
+          .max(600, { error: "Entre 3 et 600 secondes." }),
+      },
+      "wallpaperSlideshow",
+    ),
     analytics: nestedPatch(
       { enabled: bool, retentionMonths, historyRetentionDays: retentionDays, replayEnabled: bool, replayRetentionDays: retentionDays, replayQuotaMb },
       "analytics",
@@ -806,6 +889,8 @@ export type Headline = z.infer<typeof storedHeadline>;
 
 export const storedWidgets = z.object({
   calendar: stored(z.boolean(), DEFAULT_WIDGETS.calendar),
+  skills: stored(skillsWidgetBody, DEFAULT_SKILLS_WIDGET),
+  custom: stored(customWidgetsBody, []),
 });
 export type Widgets = z.infer<typeof storedWidgets>;
 
@@ -873,6 +958,13 @@ export const storedVisitorWidget = z.object({
   showToday: stored(z.boolean(), DEFAULT_VISITOR_WIDGET.showToday),
 });
 export type VisitorWidget = z.infer<typeof storedVisitorWidget>;
+export const storedWallpaperSlideshow = z.object({
+  enabled: stored(z.boolean(), DEFAULT_WALLPAPER_SLIDESHOW.enabled),
+  default: stored(z.boolean(), DEFAULT_WALLPAPER_SLIDESHOW.default),
+  images: stored(z.array(z.string()).max(MAX_SLIDESHOW_IMAGES), []),
+  intervalSec: stored(z.number().int().min(3).max(600), DEFAULT_WALLPAPER_SLIDESHOW.intervalSec),
+});
+export type WallpaperSlideshow = z.infer<typeof storedWallpaperSlideshow>;
 export const storedAnalytics = z.object({
   enabled: stored(z.boolean(), DEFAULT_ANALYTICS.enabled),
   retentionMonths: stored(retentionMonths, DEFAULT_ANALYTICS.retentionMonths),

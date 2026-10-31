@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { blocksDocument } from "./blocks.js";
 import { imageRef, nullableHttpUrl, nullableImageRef, queryBoolean, slug, text, uniqueStrings } from "./common.js";
 
 export const projectBody = z.object({
@@ -13,6 +14,8 @@ export const projectBody = z.object({
     .default(null),
   tagline: text(0, 200).default(""),
   description: text(0, 20000).default(""),
+  /** v1.13 : page riche en blocs (même éditeur que le Blog) ; null = description seule. */
+  blocks: blocksDocument.nullable().default(null),
   highlights: z
     .array(text(1, 200))
     .max(12, { error: "Au plus 12 éléments." })

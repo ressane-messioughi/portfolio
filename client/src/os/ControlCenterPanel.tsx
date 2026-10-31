@@ -1,6 +1,17 @@
 import { useRef, useState, type ReactNode } from "react";
 import { m } from "framer-motion";
-import { Bluetooth, Film, Image, Maximize2, Minimize2, Moon, Radio, Sun, Volume2 } from "lucide-react";
+import {
+  Bluetooth,
+  Film,
+  GalleryHorizontal,
+  Image,
+  Maximize2,
+  Minimize2,
+  Moon,
+  Radio,
+  Sun,
+  Volume2,
+} from "lucide-react";
 import { useMotionPreset } from "@/animations";
 import { Avatar } from "@/apps/shared/Avatar";
 import { cn } from "@/components/ui";
@@ -8,7 +19,7 @@ import { profile } from "@/content/profile";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useSettingsStore } from "@/store/settings";
 import { useUiStore } from "@/store/ui";
-import { useWallpaperPref } from "@/store/wallpaperPref";
+import { WALLPAPER_PREF_LABELS, availableWallpaperModes, useWallpaperPref } from "@/store/wallpaperPref";
 import { useColorScheme, useThemeStore } from "@/store/theme";
 import { useWindowsStore } from "@/store/windows";
 import { WifiGlyph } from "./MenuBar/StatusIcons";
@@ -116,12 +127,20 @@ export default function ControlCenterPanel() {
   const scheme = useColorScheme();
   const setPreference = useThemeStore((s) => s.setPreference);
   useFocusTrap(panelRef, { onEscape: close });
-  // Bascule photo/vidéo (F41) : seulement si l'admin a défini les deux fonds ; préférence locale, aucun appel API.
-  const canSwitchWallpaper = useSettingsStore((s) => !!s.settings.wallpaperImageUrl && !!s.settings.wallpaperVideoUrl);
-  const adminMode = useSettingsStore((s) => s.settings.wallpaperMode);
+  // Fond photo / vidéo / diaporama (F41, v1.13) : modes définis dans l'admin ; préférence locale, aucun appel API.
+  const settings = useSettingsStore((s) => s.settings);
+  const modes = availableWallpaperModes(settings);
+  const canSwitchWallpaper = modes.length > 1;
   const wallpaperPref = useWallpaperPref((s) => s.pref);
   const setWallpaperPref = useWallpaperPref((s) => s.setPref);
-  const wallpaper = wallpaperPref ?? (adminMode === "video" ? "video" : "image");
+  const adminDefault =
+    settings.wallpaperSlideshow.default && modes.includes("slideshow")
+      ? "slideshow"
+      : settings.wallpaperMode === "video"
+        ? "video"
+        : "image";
+  const wallpaper = wallpaperPref && modes.includes(wallpaperPref) ? wallpaperPref : adminDefault;
+  const nextWallpaper = () => setWallpaperPref(modes[(modes.indexOf(wallpaper) + 1) % modes.length] ?? "image");
 
   return (
     <m.div
@@ -194,11 +213,19 @@ export default function ControlCenterPanel() {
         {canSwitchWallpaper && (
           <Module className="col-span-2 !p-1.5">
             <Toggle
-              on={wallpaper === "video"}
-              onClick={() => setWallpaperPref(wallpaper === "video" ? "image" : "video")}
-              icon={wallpaper === "video" ? <Film size={14} /> : <Image size={14} />}
+              on={wallpaper !== "image"}
+              onClick={nextWallpaper}
+              icon={
+                wallpaper === "video" ? (
+                  <Film size={14} />
+                ) : wallpaper === "slideshow" ? (
+                  <GalleryHorizontal size={14} />
+                ) : (
+                  <Image size={14} />
+                )
+              }
               title="Fond d'écran"
-              subtitle={wallpaper === "video" ? "Vidéo" : "Photo"}
+              subtitle={WALLPAPER_PREF_LABELS[wallpaper]}
               testId="cc-wallpaper-toggle"
             />
           </Module>

@@ -50,11 +50,19 @@ const PAGE_GROUPS: AppId[][] = [
 /** Jamais sur l'écran d'accueil : les jeux sont dans le dossier « Jeux », Aperçu s'ouvre avec un document. */
 const HIDDEN: AppId[] = ["preview", "snake", "chess", "tetris"];
 
-export type WidgetId = "photo" | "calendar" | "links" | "visitors";
-export type HomeItem = { kind: "app"; app: AppDefinition } | { kind: "widget"; id: WidgetId };
+export type WidgetId = "photo" | "calendar" | "links" | "visitors" | "skills" | `custom-${string}`;
+/** v1.13 : `cols`/`rows` = cases occupées (2×2 par défaut ; widgets larges 4×2, grands 4×4). */
+export type HomeItem =
+  { kind: "app"; app: AppDefinition } | { kind: "widget"; id: WidgetId; cols?: number; rows?: number };
+export type ExtraWidget = { id: WidgetId; cols: number; rows: number };
 
 /** Pages de l'écran d'accueil : widgets 2×2 en tête de page, puis apps ; débordement sur une page suivante. */
-export function buildPages(apps: AppDefinition[], layout: HomeLayout, visitors = false): HomeItem[][] {
+export function buildPages(
+  apps: AppDefinition[],
+  layout: HomeLayout,
+  visitors = false,
+  extra: ExtraWidget[] = [],
+): HomeItem[][] {
   const available = apps.filter((app) => !HIDDEN.includes(app.id) && !DOCK_APPS.includes(app.id));
   const known = new Set(PAGE_GROUPS.flat());
   const groups = PAGE_GROUPS.map((ids) => ids.flatMap((id) => available.filter((app) => app.id === id)));
@@ -85,5 +93,23 @@ export function buildPages(apps: AppDefinition[], layout: HomeLayout, visitors =
     }
     if (page.length > 0) pages.push(page);
   });
+
+  // v1.13 : Compétences et widgets personnalisés (réglage « iPhone ») : pages de widgets après les apps.
+  if (layout.widgets && extra.length > 0) {
+    let page: HomeItem[] = [];
+    let used = 0;
+    for (const w of extra) {
+      const cols = Math.min(w.cols, layout.cols);
+      const rows = Math.min(w.rows, layout.rows);
+      if (used + cols * rows > capacity && page.length > 0) {
+        pages.push(page);
+        page = [];
+        used = 0;
+      }
+      page.push({ kind: "widget", id: w.id, cols, rows });
+      used += cols * rows;
+    }
+    if (page.length > 0) pages.push(page);
+  }
   return pages;
 }

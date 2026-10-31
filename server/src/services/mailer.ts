@@ -15,7 +15,12 @@ export type MailMessage = {
   html: string;
   replyTo?: string;
   attachments?: MailAttachment[];
+  /** v1.13 : notification push envoyée aux appareils de l'admin (texte brut, jamais de HTML). */
+  push?: { title: string; body: string; url: string };
 };
+
+/** Texte de notification push : brut, sans chevrons (aucun balisage ne survit, même mal interprété). */
+const pushText = (value: string, max = 180) => value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Interface injectable dans `createApp` (mockable en test). */
 export type Mailer = {
@@ -212,6 +217,11 @@ export function buildContactEmail(input: { name?: string | null; email: string; 
   });
   return {
     subject: input.subject,
+    push: {
+      title: pushText(`Nouveau message de ${input.name || input.email}`, 80),
+      body: pushText(`${input.subject} — ${input.message}`),
+      url: "/#/admin/messages",
+    },
     text: `De : ${input.email}\n\n${input.message}`,
     html,
     replyTo: input.email,
@@ -246,6 +256,7 @@ export function buildChatEmail(input: {
 
   return {
     subject,
+    push: { title: subject, body: pushText(`${name} : ${message}`), url: "/#/admin/chat" },
     text: `${subject}\n\nDe : ${name} (${emailText})\nLe : ${date}\n\n${message}\n\nRépondez depuis Admin > Chat sur le portfolio.`,
     html,
     ...(input.email ? { replyTo: input.email } : {}),
@@ -268,6 +279,7 @@ export function buildRecommendationEmail(input: { name: string; role: string; ad
   });
   return {
     subject,
+    push: { title: "Nouvelle recommandation", body: pushText(`${input.name} — ${input.role}`), url: "/#/admin/recommandations" },
     text: `${subject}\n\nDe : ${safeName} — ${safeRole}\n\nÀ valider dans Admin > Recommandations${input.adminUrl ? ` : ${input.adminUrl}` : "."}`,
     html,
   };
@@ -289,6 +301,7 @@ export function buildVoiceEmail(input: { name: string | null; durationSec: numbe
   });
   return {
     subject,
+    push: { title: "Nouveau message vocal", body: pushText(`${input.name ?? "Anonyme"} — ${duration}`), url: "/#/admin/vocaux" },
     text: `${subject}\n\nDe : ${safeName} — durée ${duration}\n\nÀ écouter dans Admin > Messages vocaux${input.adminUrl ? ` : ${input.adminUrl}` : "."}`,
     html,
   };

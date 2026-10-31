@@ -12,11 +12,16 @@ import {
   Volume1,
   Volume2,
   Wifi,
+  Film,
+  GalleryHorizontal,
+  Image,
 } from "lucide-react";
 import { useMotionPreset } from "@/animations";
 import { cn } from "@/components/ui";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { useSettingsStore } from "@/store/settings";
 import { useColorScheme, useThemeStore } from "@/store/theme";
+import { WALLPAPER_PREF_LABELS, availableWallpaperModes, useWallpaperPref } from "@/store/wallpaperPref";
 import { brightnessLevel, useControlCenter } from "./controlCenterStore";
 
 /** Glissé vers le haut (px) qui referme le Centre de contrôle. */
@@ -156,6 +161,20 @@ function VerticalSlider({
 }
 
 function Panel() {
+  // v1.13 : fond photo / vidéo / diaporama, comme le Centre de contrôle du bureau (préférence locale).
+  const settings = useSettingsStore((st) => st.settings);
+  const modes = availableWallpaperModes(settings);
+  const canSwitchWallpaper = modes.length > 1;
+  const wallpaperPref = useWallpaperPref((st) => st.pref);
+  const setWallpaperPref = useWallpaperPref((st) => st.setPref);
+  const adminDefault =
+    settings.wallpaperSlideshow.default && modes.includes("slideshow")
+      ? "slideshow"
+      : settings.wallpaperMode === "video"
+        ? "video"
+        : "image";
+  const wallpaper = wallpaperPref && modes.includes(wallpaperPref) ? wallpaperPref : adminDefault;
+  const nextWallpaper = () => setWallpaperPref(modes[(modes.indexOf(wallpaper) + 1) % modes.length] ?? "image");
   const preset = useMotionPreset("controlCenter");
   const cc = useControlCenter();
   const scheme = useColorScheme();
@@ -288,7 +307,27 @@ function Panel() {
         <SquareToggle label="Lampe torche" active={cc.torch} onToggle={() => cc.toggle("torch")} testId="cc-torch">
           <Flashlight size={26} aria-hidden="true" />
         </SquareToggle>
-        <div aria-hidden="true" />
+        {canSwitchWallpaper ? (
+          <SquareToggle
+            label={`Fond d'écran : ${WALLPAPER_PREF_LABELS[wallpaper]} (toucher pour changer)`}
+            active={wallpaper !== "image"}
+            onToggle={nextWallpaper}
+            testId="cc-wallpaper-toggle"
+          >
+            <span className="grid place-items-center gap-0.5" aria-hidden="true">
+              {wallpaper === "video" ? (
+                <Film size={24} />
+              ) : wallpaper === "slideshow" ? (
+                <GalleryHorizontal size={24} />
+              ) : (
+                <Image size={24} />
+              )}
+              <span className="text-[10px] font-semibold">{WALLPAPER_PREF_LABELS[wallpaper]}</span>
+            </span>
+          </SquareToggle>
+        ) : (
+          <div aria-hidden="true" />
+        )}
       </div>
       <p className="mt-8 text-center text-[13px] text-[rgb(255_255_255/0.55)]">Balayez vers le haut pour fermer</p>
     </m.div>

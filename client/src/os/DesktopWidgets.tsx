@@ -12,6 +12,7 @@ import { useClock } from "@/hooks/useClock";
 import { usePhotoWidgetSlides, useSettingsReady, useSettingsStore } from "@/store/settings";
 import { useWindowsStore } from "@/store/windows";
 import { PHOTO_WIDGET_SIZES } from "./desktopLayout";
+import { CustomWidgetView, SkillsWidget, WIDGET_PX } from "@/widgets/Widgets";
 import { dockThickness } from "./dockGeometry";
 
 /** v1.10 — widget Visiteurs chargé à la demande (jamais au premier rendu). */
@@ -217,6 +218,9 @@ function MoveAnnouncer() {
 export function DesktopWidgets() {
   const photo = useSettingsStore((s) => s.settings.photoWidget.enabled);
   const calendar = useSettingsStore((s) => s.settings.widgets.calendar);
+  const skills = useSettingsStore((s) => s.settings.widgets.skills);
+  const custom = useSettingsStore((s) => s.settings.widgets.custom);
+  const openWindow = useWindowsStore((s) => s.open);
   const photoSize = useSettingsStore((s) => s.settings.photoWidget.size);
   const overrides = useDesktopOverrides();
   const photoSide = PHOTO_WIDGET_SIZES[photoSize] ?? PHOTO_WIDGET_SIZES.medium;
@@ -240,6 +244,14 @@ export function DesktopWidgets() {
       size: { w: photoSide, h: photoSide },
       render: () => <PhotoWidget index={0} />,
     },
+    // Grand widget juste sous la photo : la colonne suivante reste étroite et ne passe pas sous le titre centré.
+    {
+      id: "widget:skills",
+      label: "le widget Compétences",
+      on: skills.enabled,
+      size: WIDGET_PX[skills.size],
+      render: () => <SkillsWidget settings={skills} onOpen={() => openWindow("about")} />,
+    },
     {
       id: "widget:calendar",
       label: "le widget calendrier",
@@ -258,6 +270,13 @@ export function DesktopWidgets() {
         </Suspense>
       ),
     },
+    ...(Array.isArray(custom) ? custom : []).map((w) => ({
+      id: `widget:custom-${w.id}`,
+      label: `le widget ${w.title || "personnalisé"}`,
+      on: w.enabled,
+      size: WIDGET_PX[w.size],
+      render: () => <CustomWidgetView widget={w} />,
+    })),
     {
       id: "widget:cv-download",
       label: "le bouton CV",
@@ -273,7 +292,7 @@ export function DesktopWidgets() {
       <DesktopHeadline />
       <MoveAnnouncer />
       <section
-        className="absolute top-[44px] left-5 z-[1] hidden flex-col items-start gap-4 md:flex"
+        className="absolute top-[44px] left-5 z-[1] hidden h-[calc(100dvh-150px)] flex-col flex-wrap content-start items-start gap-4 md:flex"
         style={dockLeft ? { left: 20 + dockLeft } : undefined}
         data-testid="desktop-widgets"
         aria-label="Widgets"

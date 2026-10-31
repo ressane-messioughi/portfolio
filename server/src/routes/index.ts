@@ -62,6 +62,8 @@ import type { ComicService } from "../services/comics.service.js";
 import type { ConnectionService } from "../services/connections.service.js";
 import type { TrashService } from "../services/trash.service.js";
 import type { VoiceService } from "../services/voice.service.js";
+import { pushRouter } from "./push.js";
+import type { PushService } from "../services/push.service.js";
 
 export type ApiRouterDeps = {
   config: Config;
@@ -97,6 +99,7 @@ export type ApiRouterDeps = {
     trash: TrashService;
     voice: VoiceService;
   };
+  push: PushService;
   middlewares: Omit<RateLimiters, "globalLimiter"> & {
     requireAdmin: RequestHandler;
     optionalAuth: RequestHandler;
@@ -107,9 +110,11 @@ export type ApiRouterDeps = {
 };
 
 /** Toutes les routes `/api/*`. */
-export function apiRouter({ config, db, mailer, services, middlewares: m }: ApiRouterDeps): Router {
+export function apiRouter({ config, db, mailer, push, services, middlewares: m }: ApiRouterDeps): Router {
   const router = Router();
   router.use("/health", healthRouter({ db, mailer }));
+  // v1.13 : notifications push de l'admin.
+  router.use("/push", pushRouter({ push, requireAdmin: m.requireAdmin }));
   // v1.11 (§6 quattuordecies).
   router.use("/places", placesRouter({ places: services.places, requireAdmin: m.requireAdmin, optionalAuth: m.optionalAuth }));
   router.use("/hints", hintsRouter({ hints: services.hints, requireAdmin: m.requireAdmin, optionalAuth: m.optionalAuth }));

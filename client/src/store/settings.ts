@@ -100,7 +100,19 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     title: "Ressane Messioughi",
     subtitle: "Développeur Web Junior · React · Node.js · Express",
   },
-  widgets: { calendar: true },
+  widgets: {
+    calendar: true,
+    skills: {
+      enabled: true,
+      ios: true,
+      title: "Compétences",
+      size: "large",
+      items: [],
+      showLabels: true,
+      background: "glass",
+    },
+    custom: [],
+  },
   desktop: { items: [], shortcuts: [] },
   boot: {
     enabled: true,
@@ -114,6 +126,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   accentColor: "orange",
   cvButton: { enabled: true, label: "Télécharger le CV (PDF)", desktopPlacement: "headline", ios: true },
   visitorWidget: { enabled: true, ios: true, showToday: true },
+  wallpaperSlideshow: { enabled: false, default: false, images: [], intervalSec: 15 },
   analytics: {
     enabled: true,
     retentionMonths: 13,
@@ -197,6 +210,7 @@ export function normalizeSettings(raw: unknown): SiteSettings {
       | "widgets"
       | "cvButton"
       | "visitorWidget"
+      | "wallpaperSlideshow"
       | "analytics"
       | "privacy"
       | "recommendations"
@@ -230,6 +244,7 @@ export function normalizeSettings(raw: unknown): SiteSettings {
     accentColor: toAccent(value.accentColor),
     cvButton: nested("cvButton", DEFAULT_SETTINGS.cvButton),
     visitorWidget: nested("visitorWidget", DEFAULT_SETTINGS.visitorWidget),
+    wallpaperSlideshow: nested("wallpaperSlideshow", DEFAULT_SETTINGS.wallpaperSlideshow),
     analytics: nested("analytics", DEFAULT_SETTINGS.analytics),
     privacy: nested("privacy", DEFAULT_SETTINGS.privacy),
     theme: normalizeTheme(value.theme),

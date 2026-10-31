@@ -225,7 +225,7 @@ export const apps: AppDefinition[] = [
     showInDock: true,
     hashSlug: "notes",
   },
-  // v1.12 (§6 quindecies) : Livre (agent apps), Corbeille Finder, Mémo vocal, pages libres.
+  // v1.12 (§6 quindecies) : Livre (agent apps), Corbeille Finder, Mémo vocal. v1.13 : app Pages retirée (blocs dans Blog et Projets).
   {
     id: "book",
     title: "Livre",
@@ -261,24 +261,14 @@ export const apps: AppDefinition[] = [
     hashSlug: "memo-vocal",
     replayBlocked: true,
   },
-  {
-    id: "pages",
-    title: "Pages",
-    icon: "/icons/pages.svg",
-    ...lazyApp(() => import("./pages/PagesApp")),
-    defaultSize: { w: 980, h: 680 },
-    minSize: { w: 420, h: 360 },
-    showInDock: false,
-    hashSlug: "page",
-  },
   // v1.13 : Calculatrice (calculs secrets → easter eggs) et traducteur binaire.
   {
     id: "calculator",
     title: "Calculatrice",
     icon: "/icons/calculator.svg",
     ...lazyApp(() => import("./calculator/CalculatorApp")),
-    defaultSize: { w: 300, h: 470 },
-    minSize: { w: 260, h: 420 },
+    defaultSize: { w: 320, h: 600 },
+    minSize: { w: 260, h: 480 },
     showInDock: false,
     hashSlug: "calculatrice",
   },

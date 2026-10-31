@@ -282,6 +282,8 @@ export function AppearanceAdmin() {
   const photoInput = useRef<HTMLInputElement>(null);
   const galleryUpload = useImageUpload();
   const galleryInput = useRef<HTMLInputElement>(null);
+  const slideUpload = useImageUpload();
+  const slideInput = useRef<HTMLInputElement>(null);
   const cvUpload = useFileUpload("pdf");
   const videoUpload = useFileUpload("video");
   const posterUpload = useImageUpload();
@@ -411,6 +413,137 @@ export function AppearanceAdmin() {
             />
           </div>
         </div>
+
+        <SettingsGroup
+          title="Diaporama"
+          testId="appearance-slideshow"
+          footer="Fond d'écran qui change tout seul. Les visiteurs peuvent le choisir dans le Centre de contrôle (bureau et iPhone)."
+        >
+          <SettingsRow
+            label="Images du diaporama"
+            description={`${settings.wallpaperSlideshow.images.length}/30 · au moins 2 images.`}
+          >
+            <Button
+              size="sm"
+              icon={<ImagePlus size={13} aria-hidden="true" />}
+              disabled={busy || settings.wallpaperSlideshow.images.length >= 30}
+              onClick={() => slideInput.current?.click()}
+              data-testid="appearance-slideshow-add"
+            >
+              {slideUpload.uploading ? `${Math.round((slideUpload.progress ?? 0) * 100)} %` : "Ajouter…"}
+            </Button>
+          </SettingsRow>
+          {settings.wallpaperSlideshow.images.length > 0 && (
+            <ul className="flex flex-wrap gap-2 px-3.5 py-2.5" data-testid="appearance-slideshow-images">
+              {settings.wallpaperSlideshow.images.map((ref, i, list) => (
+                <li
+                  key={`${ref}-${i}`}
+                  className="group relative h-[54px] w-[86px] overflow-hidden rounded-[8px] hairline"
+                >
+                  <img src={assetUrl(ref)} alt="" className="size-full object-cover" />
+                  <span className="absolute inset-x-0 bottom-0 flex justify-between bg-black/55 p-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                    <button
+                      type="button"
+                      aria-label="Avancer"
+                      disabled={busy || i === 0}
+                      onClick={() => {
+                        const next = [...list];
+                        next.splice(i - 1, 0, ...next.splice(i, 1));
+                        void save({ wallpaperSlideshow: { images: next } }, "Ordre du diaporama mis à jour");
+                      }}
+                      className="rounded p-0.5 text-white disabled:opacity-30"
+                    >
+                      <ChevronLeft size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Retirer l'image"
+                      disabled={busy}
+                      onClick={() =>
+                        void save({ wallpaperSlideshow: { images: list.filter((_, k) => k !== i) } }, "Image retirée")
+                      }
+                      className="rounded p-0.5 text-[#ff8a84]"
+                    >
+                      <X size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Reculer"
+                      disabled={busy || i === list.length - 1}
+                      onClick={() => {
+                        const next = [...list];
+                        next.splice(i + 1, 0, ...next.splice(i, 1));
+                        void save({ wallpaperSlideshow: { images: next } }, "Ordre du diaporama mis à jour");
+                      }}
+                      className="rounded p-0.5 text-white disabled:opacity-30"
+                    >
+                      <ChevronRight size={12} />
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <SettingsRow label="Changer d'image toutes les">
+            <SegmentedControl
+              label="Intervalle du diaporama"
+              value={String(settings.wallpaperSlideshow.intervalSec)}
+              disabled={busy}
+              onChange={(v) => void save({ wallpaperSlideshow: { intervalSec: Number(v) } }, "Intervalle mis à jour")}
+              options={[
+                { value: "8", label: "8 s" },
+                { value: "15", label: "15 s" },
+                { value: "30", label: "30 s" },
+                { value: "60", label: "1 min" },
+                { value: "300", label: "5 min" },
+              ]}
+            />
+          </SettingsRow>
+          <SettingsRow label="Proposer dans le Centre de contrôle">
+            <Switch
+              label="Proposer le diaporama dans le Centre de contrôle"
+              checked={settings.wallpaperSlideshow.enabled}
+              disabled={busy || settings.wallpaperSlideshow.images.length < 2}
+              onChange={(enabled) =>
+                void save({ wallpaperSlideshow: { enabled } }, enabled ? "Diaporama proposé" : "Diaporama retiré")
+              }
+              data-testid="appearance-slideshow-enabled"
+            />
+          </SettingsRow>
+          <SettingsRow label="Fond par défaut" description="Le diaporama remplace le fond choisi ci-dessus.">
+            <Switch
+              label="Diaporama par défaut"
+              checked={settings.wallpaperSlideshow.default}
+              disabled={busy || settings.wallpaperSlideshow.images.length < 2}
+              onChange={(value) =>
+                void save(
+                  { wallpaperSlideshow: { default: value } },
+                  value ? "Diaporama par défaut" : "Diaporama désactivé par défaut",
+                )
+              }
+              data-testid="appearance-slideshow-default"
+            />
+          </SettingsRow>
+          {fileInput(slideInput, "Ajouter une image au diaporama", "appearance-slideshow-input", (file) => {
+            void (async () => {
+              const url = await uploadWith(slideUpload, file);
+              if (url)
+                await save(
+                  {
+                    wallpaperSlideshow: {
+                      images: [...useSettingsStore.getState().settings.wallpaperSlideshow.images, url],
+                    },
+                  },
+                  "Image ajoutée au diaporama",
+                );
+            })();
+          })}
+          {(slideUpload.error ?? fieldErrors["wallpaperSlideshow.images"]) && (
+            <p role="alert" className="px-3.5 py-2.5 text-[12px] text-[#ff8a84]">
+              {slideUpload.error ?? fieldErrors["wallpaperSlideshow.images"]}
+            </p>
+          )}
+        </SettingsGroup>
 
         <SettingsGroup
           title="Couleur d'accent"

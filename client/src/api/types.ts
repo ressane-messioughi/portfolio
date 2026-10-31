@@ -1,5 +1,7 @@
 // Types recopiés de docs/API.md (contrat v1.2). Ne pas les inventer : toute évolution passe par l'architecte.
 
+import type { Block } from "./blocks";
+
 export type ErrorCode =
   | "VALIDATION_ERROR"
   | "INVALID_JSON"
@@ -64,6 +66,8 @@ export type Project = {
   year: number | null;
   tagline: string;
   description: string;
+  /** v1.13 : page riche en blocs (même éditeur que le Blog) ; null = description seule. */
+  blocks: Block[] | null;
   highlights: string[];
   stack: string[];
   coverImage: string | null;
@@ -84,6 +88,7 @@ export type ProjectInput = {
   year: number | null;
   tagline: string;
   description: string;
+  blocks: Block[] | null;
   highlights: string[];
   stack: string[];
   coverImage: string | null;
@@ -231,7 +236,37 @@ export type PhotoWidgetSettings = {
   autoplay: boolean;
 };
 export type HeadlineSettings = { enabled: boolean; backdrop: HeadlineBackdrop; title: string; subtitle: string | null };
-export type DesktopWidgetsSettings = { calendar: boolean };
+// v1.13 — widget Compétences et widgets personnalisés
+export type WidgetSize = "small" | "wide" | "large";
+export type WidgetBackground = "glass" | "dark" | "light" | "accent" | "color" | "image";
+export type CustomWidgetKind = "note" | "link" | "image" | "countdown" | "clock" | "skills" | "quote";
+export type SkillsWidgetSettings = {
+  enabled: boolean;
+  ios: boolean;
+  title: string;
+  size: WidgetSize;
+  /** Vide = toutes les compétences du CV. */
+  items: string[];
+  showLabels: boolean;
+  background: WidgetBackground;
+};
+export type CustomWidget = {
+  id: string;
+  kind: CustomWidgetKind;
+  enabled: boolean;
+  ios: boolean;
+  title: string;
+  text: string;
+  url: string | null;
+  imageUrl: string | null;
+  date: string | null;
+  timezone: string | null;
+  items: string[];
+  size: WidgetSize;
+  background: WidgetBackground;
+  color: string | null;
+};
+export type DesktopWidgetsSettings = { calendar: boolean; skills: SkillsWidgetSettings; custom: CustomWidget[] };
 // v1.7 — bureau configurable (API §6 bis)
 export type DesktopItemOverride = {
   id: string;
@@ -294,6 +329,8 @@ export type CvButtonSettings = {
   ios: boolean;
 };
 export type VisitorWidgetSettings = { enabled: boolean; ios: boolean; showToday: boolean };
+/** v1.13 : diaporama de fond d'écran (`enabled` = proposé dans le Centre de contrôle, `default` = mode par défaut). */
+export type WallpaperSlideshowSettings = { enabled: boolean; default: boolean; images: string[]; intervalSec: number };
 export type AnalyticsSettings = {
   enabled: boolean;
   retentionMonths: number;
@@ -395,6 +432,7 @@ export type SiteSettings = {
   accentColor: AccentColor;
   cvButton: CvButtonSettings;
   visitorWidget: VisitorWidgetSettings;
+  wallpaperSlideshow: WallpaperSlideshowSettings;
   analytics: AnalyticsSettings;
   privacy: PrivacySettings;
   /** v1.11 — absents d'un serveur antérieur : complétés par les défauts (normalizeSettings). */
@@ -425,6 +463,7 @@ export type SiteSettingsPatch = Partial<{
   accentColor: AccentColor;
   cvButton: Partial<CvButtonSettings>;
   visitorWidget: Partial<VisitorWidgetSettings>;
+  wallpaperSlideshow: Partial<WallpaperSlideshowSettings>;
   analytics: Partial<AnalyticsSettings>;
   privacy: Partial<Omit<PrivacySettings, "noticeVersion">>;
   theme: Partial<Omit<ThemeSettings, "dock">> & { dock?: Partial<ThemeSettings["dock"]> };
@@ -684,7 +723,13 @@ export type Visit = {
   lang: string | null;
   durationSec: number | null;
   ip: string | null;
-  location: { city: string | null; region: string | null; country: string | null; latitude: number | null; longitude: number | null } | null;
+  location: {
+    city: string | null;
+    region: string | null;
+    country: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  } | null;
   label: string | null;
 };
 export type VisitSummary = { total: number; today: number; since: string };

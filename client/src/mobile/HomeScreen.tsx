@@ -7,9 +7,10 @@ import { useIsAuthenticated } from "@/store/auth";
 import { useChatStore } from "@/store/chat";
 import { DesktopHeadline } from "@/os/DesktopWidgets";
 import { HomeIcon } from "./HomeIcon";
-import { buildPages, DOCK_APPS, type HomeLayout } from "./layout";
+import { buildPages, DOCK_APPS, type ExtraWidget, type HomeLayout } from "./layout";
 import { RECENTS_MAX, useLaunchStore } from "./launch";
 import { HomeWidget } from "./widgets";
+import { WIDGET_CELLS } from "@/widgets/Widgets";
 
 /** Points de pagination iOS : un seul contrôle « ajustable » (flèches ou toucher à gauche / à droite). */
 // Spotlight et Bibliothèque d'apps (v1.12) : chunks séparés, montés seulement quand le visiteur fait défiler vers
@@ -168,9 +169,22 @@ export const HomeScreen = memo(function HomeScreen({
   const visitors = useSettingsStore(
     (s) => s.settings.visitorWidget.enabled && s.settings.visitorWidget.ios && s.settings.analytics.enabled,
   );
+  const skillsWidget = useSettingsStore((s) => s.settings.widgets.skills);
+  const customWidgets = useSettingsStore((s) => s.settings.widgets.custom);
+  const extra = useMemo<ExtraWidget[]>(
+    () => [
+      ...(skillsWidget.enabled && skillsWidget.ios
+        ? [{ id: "skills" as const, ...WIDGET_CELLS[skillsWidget.size] }]
+        : []),
+      ...(Array.isArray(customWidgets) ? customWidgets : [])
+        .filter((w) => w.enabled && w.ios)
+        .map((w) => ({ id: `custom-${w.id}` as const, ...WIDGET_CELLS[w.size] })),
+    ],
+    [skillsWidget, customWidgets],
+  );
   const pages = useMemo(
-    () => buildPages(visibleApps(authenticated), layout, visitors),
-    [authenticated, layout, visitors],
+    () => buildPages(visibleApps(authenticated), layout, visitors, extra),
+    [authenticated, layout, visitors, extra],
   );
   // Positions du défilement : 0 = Spotlight, 1…n = pages d'accueil, n + 1 = Bibliothèque d'apps. Départ : page 1.
   const last = pages.length + 1;
@@ -265,7 +279,11 @@ export const HomeScreen = memo(function HomeScreen({
           >
             {items.map((item) =>
               item.kind === "widget" ? (
-                <div key={item.id} className="col-span-2 row-span-2 min-h-0 p-1.5 pb-6">
+                <div
+                  key={item.id}
+                  className="min-h-0 p-1.5 pb-6"
+                  style={{ gridColumn: `span ${item.cols ?? 2}`, gridRow: `span ${item.rows ?? 2}` }}
+                >
                   <HomeWidget id={item.id} eager={index === 0} />
                 </div>
               ) : (

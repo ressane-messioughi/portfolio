@@ -10,6 +10,7 @@ import { MOBILE_PHOTO_SIZES } from "@/lib/lcpPreload";
 import { usePhotoWidgetSlides, useSettingsReady, useSettingsStore } from "@/store/settings";
 import { useWindowsStore } from "@/store/windows";
 import { cn, PhotoSlides } from "@/components/ui";
+import { CustomWidgetView, SkillsWidget } from "@/widgets/Widgets";
 import type { WidgetId } from "./layout";
 import { iconFocus } from "./interaction";
 
@@ -131,7 +132,22 @@ function VisitorsWidget() {
 
 export function HomeWidget({ id, eager }: { id: WidgetId; eager: boolean }) {
   if (id === "visitors") return <VisitorsWidget />;
+  if (id === "skills") return <HomeSkillsWidget />;
+  if (id.startsWith("custom-")) return <HomeCustomWidget id={id.slice(7)} />;
   if (id === "photo") return <PhotoWidget eager={eager} />;
   if (id === "calendar") return <CalendarWidget />;
   return <LinksWidget />;
+}
+
+function HomeSkillsWidget() {
+  const settings = useSettingsStore((s) => s.settings.widgets.skills);
+  const open = useWindowsStore((s) => s.open);
+  return <SkillsWidget settings={settings} fill onOpen={() => open("about")} />;
+}
+
+function HomeCustomWidget({ id }: { id: string }) {
+  const widget = useSettingsStore((s) =>
+    (Array.isArray(s.settings.widgets.custom) ? s.settings.widgets.custom : []).find((w) => w.id === id),
+  );
+  return widget ? <CustomWidgetView widget={widget} fill /> : null;
 }

@@ -29,6 +29,7 @@ export function toProjectInput(project: Project): ProjectInput {
     year: project.year,
     tagline: project.tagline,
     description: project.description,
+    blocks: project.blocks,
     highlights: project.highlights,
     stack: project.stack,
     coverImage: project.coverImage,

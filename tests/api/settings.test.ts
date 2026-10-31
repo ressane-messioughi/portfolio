@@ -26,13 +26,14 @@ const DEFAULTS = {
     title: "Ressane Messioughi",
     subtitle: "Développeur Web Junior · React · Node.js · Express",
   },
-  widgets: { calendar: true },
+  widgets: { calendar: true, skills: { enabled: true, ios: true, title: "Compétences", size: "large", items: [], showLabels: true, background: "glass" }, custom: [] },
   desktop: { items: [], shortcuts: [] }, // v1.7
   linkedin: DEFAULT_LINKEDIN, // v1.9 — contenu exact (CONTENT §12) vérifié indépendamment par settings-v19.test.ts
   // v1.10 (settings-v110.test.ts)
   accentColor: "orange",
   cvButton: { enabled: true, label: "Télécharger le CV (PDF)", desktopPlacement: "headline", ios: true },
   visitorWidget: { enabled: true, ios: true, showToday: true },
+  wallpaperSlideshow: { enabled: false, default: false, images: [], intervalSec: 15 }, // v1.13
   analytics: { enabled: true, retentionMonths: 13, historyRetentionDays: 90, replayEnabled: true, replayRetentionDays: 30, replayQuotaMb: 1024 },
   // `privacy` (texte CONTENT §11, noticeVersion) : couvert par settings-v110.test.ts, retiré par withoutDate
   // v1.11 : `theme`, `skull`, `assistant` couverts par settings-v111.test.ts, retirés par withoutDate
@@ -133,7 +134,7 @@ describe(`PATCH /api/settings (v1.5)`, () => {
   it("widgets.calendar false ; clé inconnue dans widgets ignorée", async () => {
     const res = await patch({ widgets: { calendar: false, meteo: true } });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body.widgets).toEqual({ calendar: false });
+    expect(res.body.widgets).toEqual({ ...DEFAULTS.widgets, calendar: false });
   });
 
   it("désactiver widget photo, texte d'accueil et calendrier en une requête", async () => {
@@ -144,6 +145,33 @@ describe(`PATCH /api/settings (v1.5)`, () => {
       headline: { enabled: false, title: DEFAULTS.headline.title },
       widgets: { calendar: false },
     });
+  });
+
+  it("v1.13 : widget Compétences et widgets personnalisés (validation, doublons, image)", async () => {
+    const custom = {
+      id: "dispo",
+      kind: "countdown",
+      enabled: true,
+      ios: true,
+      title: "Disponible",
+      text: "Prochain poste",
+      url: null,
+      imageUrl: "/uploads/w.png",
+      date: "2027-01-05T09:00:00.000Z",
+      timezone: null,
+      items: [],
+      size: "wide",
+      background: "color",
+      color: "#ff9500",
+    };
+    const ok = await patch({ widgets: { skills: { ...DEFAULTS.widgets.skills, items: ["React", "Docker"], size: "wide" }, custom: [custom] } });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.widgets.skills.items).toEqual(["React", "Docker"]);
+    expect(ok.body.widgets.custom).toEqual([custom]);
+    expect((await patch({ widgets: { custom: [custom, custom] } })).status).toBe(400);
+    expect((await patch({ widgets: { custom: [{ ...custom, kind: "meteo" }] } })).status).toBe(400);
+    expect((await patch({ widgets: { custom: [{ ...custom, url: "javascript:alert(1)" }] } })).status).toBe(400);
+    expect((await patch({ widgets: { custom: [{ ...custom, color: "red" }] } })).status).toBe(400);
   });
 
   it("photoWidget.imageUrl : URL valide acceptée, null efface", async () => {

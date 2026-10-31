@@ -12,7 +12,6 @@ import { createPortal } from "react-dom";
 import {
   Accessibility,
   BookOpen,
-  FileText,
   Mic,
   PanelTop,
   Trash2,
@@ -32,6 +31,8 @@ import {
   History,
   Power,
   FolderKanban,
+  Bell,
+  LayoutGrid,
   Monitor,
   Music,
   Inbox,
@@ -82,10 +83,13 @@ const HintsAdmin = lazy(async () => ({ default: (await import("./hints/HintsAdmi
 const AssistantAdmin = lazy(async () => ({ default: (await import("./assistant/AssistantAdmin")).AssistantAdmin }));
 const SkullAdmin = lazy(async () => ({ default: (await import("./skull/SkullAdmin")).SkullAdmin }));
 // v1.12 — sections chargées à la demande (Tiptap/dnd-kit seulement dans l'éditeur de blocs).
-const PagesAdmin = lazy(async () => ({ default: (await import("./pages/PagesAdmin")).PagesAdmin }));
 const BookAdmin = lazy(async () => ({ default: (await import("./book/BookAdmin")).BookAdmin }));
 const TrashAdmin = lazy(async () => ({ default: (await import("./trash/TrashAdmin")).TrashAdmin }));
 const VoiceAdmin = lazy(async () => ({ default: (await import("./voice/VoiceAdmin")).VoiceAdmin }));
+const NotificationsAdmin = lazy(async () => ({
+  default: (await import("./notifications/NotificationsAdmin")).NotificationsAdmin,
+}));
+const WidgetsAdmin = lazy(async () => ({ default: (await import("./widgets/WidgetsAdmin")).WidgetsAdmin }));
 const MenuBarAdmin = lazy(async () => ({ default: (await import("./menubar/MenuBarAdmin")).MenuBarAdmin }));
 const RecommendationsAdmin = lazy(async () => ({
   default: (await import("./recommendations/RecommendationsAdmin")).RecommendationsAdmin,
@@ -103,13 +107,14 @@ type SectionId =
   | "skull"
   | "recommandations"
   | "bureau"
+  | "widgets"
+  | "notifications"
   | "demarrage"
   | "linkedin"
   | "historique"
   | "compte"
   | "projets"
   | "blog"
-  | "pages"
   | "livre"
   | "corbeille"
   | "vocaux"
@@ -185,6 +190,22 @@ const SECTIONS: Section[] = [
     keywords: "icônes raccourcis disposition widgets",
   },
   {
+    id: "widgets",
+    label: "Widgets",
+    icon: LayoutGrid,
+    color: "from-[#ffb340] to-[#ff8a00]",
+    group: 0,
+    keywords: "widgets compétences skills technos icônes note lien horloge compte à rebours citation",
+  },
+  {
+    id: "notifications",
+    label: "Notifications",
+    icon: Bell,
+    color: "from-[#ff5f57] to-[#e0443e]",
+    group: 0,
+    keywords: "notifications push téléphone iphone ordinateur alertes messages",
+  },
+  {
     id: "demarrage",
     label: "Démarrage",
     icon: Power,
@@ -215,14 +236,6 @@ const SECTIONS: Section[] = [
     color: "from-[#ffb340] to-[#ff8a00]",
     group: 1,
     keywords: "articles publications",
-  },
-  {
-    id: "pages",
-    label: "Pages",
-    icon: FileText,
-    color: "from-[#ffb340] to-[#ff8a00]",
-    group: 1,
-    keywords: "pages libres blocs éditeur",
   },
   {
     id: "livre",
@@ -719,11 +732,12 @@ export default function AdminApp({ windowId, route }: AppProps) {
             {section === "recommandations" && (
               <RecommendationsAdmin onPendingChange={() => void pendingRecommendations.refetch()} />
             )}
-            {section === "pages" && <PagesAdmin route={subRoute} navigate={navigate} />}
             {section === "livre" && <BookAdmin route={subRoute} navigate={navigate} />}
             {section === "corbeille" && <TrashAdmin />}
             {section === "vocaux" && <VoiceAdmin onUnreadChange={() => void voiceUnread.refetch()} />}
             {section === "barre-de-menus" && <MenuBarAdmin />}
+            {section === "widgets" && <WidgetsAdmin />}
+            {section === "notifications" && <NotificationsAdmin />}
           </Suspense>
           {section === "bureau" && <DesktopAdmin />}
           {section === "demarrage" && <BootAdmin />}

@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import type { Block } from "@/api/blocks";
+import { BlockRenderer } from "@/components/blocks/BlockRenderer";
+import { validateBlocks } from "../blocks/convert";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -84,13 +87,16 @@ function toFormValues(project?: Project): FormValues {
   };
 }
 
-function toInput(values: FormValues): ProjectInput {
+const BlockEditor = lazy(() => import("../blocks/BlockEditor"));
+
+function toInput(values: FormValues, blocks: Block[]): ProjectInput {
   return {
     title: values.title,
     ...(values.slug ? { slug: values.slug } : {}),
     year: values.year ? Number(values.year) : null,
     tagline: values.tagline,
     description: values.description,
+    blocks: blocks.length > 0 ? blocks : null,
     highlights: lines(values.highlightsText),
     stack: list(values.stackText),
     coverImage: values.coverImage || null,
@@ -126,6 +132,10 @@ export function ProjectForm({
   onCancel: () => void;
 }) {
   const [descriptionMode, setDescriptionMode] = useState<"write" | "preview">("write");
+  // v1.13 : page riche du projet (éditeur de blocs de l'ex-app Pages, comme le Blog).
+  const [blocks, setBlocks] = useState<Block[]>(project?.blocks ?? []);
+  const [richOpen, setRichOpen] = useState((project?.blocks?.length ?? 0) > 0);
+  const blocksDirty = JSON.stringify(blocks) !== JSON.stringify(project?.blocks ?? []);
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -138,9 +148,15 @@ export function ProjectForm({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    const problem = blocks.length > 0 ? validateBlocks(blocks) : null;
+    if (problem) {
+      setFormError(problem);
+      return;
+    }
     try {
       // PUT = remplacement complet : on envoie toujours l'objet entier.
-      const saved = project ? await updateProject(project.id, toInput(values)) : await createProject(toInput(values));
+      const input = toInput(values, blocks);
+      const saved = project ? await updateProject(project.id, input) : await createProject(input);
       toast.success(project ? "Projet enregistré" : "Projet créé", saved.title);
       onDone();
     } catch (err) {
@@ -170,7 +186,7 @@ export function ProjectForm({
             type="submit"
             variant="primary"
             loading={isSubmitting}
-            disabled={project && !isDirty}
+            disabled={project && !isDirty && !blocksDirty}
             icon={<Save size={14} />}
             data-testid="admin-project-save"
           >
@@ -246,6 +262,33 @@ export function ProjectForm({
                 )}
                 {errors.description && <p className="text-[12px] text-[#ff8a84]">{errors.description.message}</p>}
               </div>
+              <section className="flex flex-col gap-1.5" aria-label="Page du projet en blocs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12.5px] font-medium text-white/70">
+                    Page du projet (blocs) <span className="font-normal text-white/45">· facultatif</span>
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => setRichOpen((o) => !o)} data-testid="project-blocks-toggle">
+                    {richOpen ? "Masquer l'éditeur" : blocks.length ? `Modifier (${blocks.length} blocs)` : "Créer une page riche"}
+                  </Button>
+                </div>
+                <p className="text-[11.5px] text-white/50">
+                  Titres, textes, images, vidéos, colonnes, fonds… : affichée sous la description dans l'app Projets.
+                </p>
+                {richOpen && (
+                  <Suspense fallback={<div className="min-h-[420px] rounded-[10px] bg-black/20" />}>
+                    <BlockEditor
+                      value={blocks}
+                      onChange={setBlocks}
+                      draftKey={`project-${project?.id ?? "new"}`}
+                      renderPreview={(current) => (
+                        <div className="max-h-[70vh] overflow-y-auto rounded-[10px] bg-mac-window p-6">
+                          <BlockRenderer blocks={current} variants={project?.imageVariants} title={watch("title")} />
+                        </div>
+                      )}
+                    />
+                  </Suspense>
+                )}
+              </section>
               <Field label="Points clés" error={errors.highlightsText?.message} hint="Un point par ligne (12 maximum).">
                 {(props) => (
                   <Textarea {...props} {...register("highlightsText")} rows={4} data-testid="project-highlights" />

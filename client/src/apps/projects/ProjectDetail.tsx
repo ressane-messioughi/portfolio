@@ -7,6 +7,7 @@ import { ResponsiveImage } from "@/components/ui/ResponsiveImage";
 import { variantsOf } from "@/lib/imageVariants";
 import { TechBadge } from "@/components/ui/TechBadge";
 import { Markdown } from "@/components/ui/Markdown";
+import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { useFetch } from "@/hooks/useFetch";
 import { assetUrl } from "@/lib/api";
 import { AppScroll } from "../shared/AppScroll";
@@ -71,6 +72,11 @@ export function ProjectDetail({ slug, initial, onBack }: { slug: string; initial
                 ))}
               </div>
               {project.description && <Markdown className="mt-6">{project.description}</Markdown>}
+              {project.blocks && project.blocks.length > 0 && (
+                <div className="mt-8" data-testid="project-blocks">
+                  <BlockRenderer blocks={project.blocks} variants={project.imageVariants} title={project.title} />
+                </div>
+              )}
               {project.highlights.length > 0 && (
                 <section className="mt-8">
                   <h2 className="text-[13px] font-semibold tracking-wide text-white/60 uppercase">Points clés</h2>

@@ -155,16 +155,34 @@ function ImageStack({
   ));
 }
 
+/** Index courant du diaporama : avance toutes les `intervalSec` (figé si l'utilisateur préfère moins d'animations). */
+function useSlideIndex(count: number, intervalSec: number): number {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (count < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setIndex((i) => (i + 1) % count), Math.max(3, intervalSec) * 1000);
+    return () => window.clearInterval(timer);
+  }, [count, intervalSec]);
+  return index;
+}
+
 /** Fond d'écran (bureau et mobile) piloté par les réglages : rien d'opaque tant qu'ils sont inconnus (la coquille
  * d'index.html reste visible dessous), puis un seul fond — jamais une scène ou une image par défaut transitoire. */
 export function Wallpaper({ variant = "desktop" }: { variant?: ShellVariant }) {
   const known = useSettingsStore((s) => s.known);
-  const { wallpaperMode, wallpaperImageUrl, wallpaperScene, wallpaperVideoUrl, wallpaperVideoPosterUrl } =
-    useSettingsStore((s) => s.settings);
+  const {
+    wallpaperMode,
+    wallpaperImageUrl,
+    wallpaperScene,
+    wallpaperVideoUrl,
+    wallpaperVideoPosterUrl,
+    wallpaperSlideshow,
+  } = useSettingsStore((s) => s.settings);
+  const allVariants = useSettingsStore((s) => s.settings.imageVariants);
   const pref = useWallpaperPref((s) => s.pref);
   // v1.10 — fond temporaire d'une action `wallpaper` (jamais enregistré).
   const override = useFxStore((s) => s.wallpaper);
-  const imageVariants = useSettingsImageVariants(wallpaperImageUrl);
+  const baseVariants = useSettingsImageVariants(wallpaperImageUrl);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   // Fond affiché par la coquille au chargement (lu une fois) : s'il est identique, il est déjà en cache.
   const [shell] = useState(() => readShellWallpaper(variant));
@@ -172,8 +190,21 @@ export function Wallpaper({ variant = "desktop" }: { variant?: ShellVariant }) {
   const afterLoad = useAfterLoad();
 
   // Bascule photo/vidéo du Centre de contrôle (F41) : seulement si les deux médias existent.
-  const effectiveMode = override?.mode ?? (pref && wallpaperImageUrl && wallpaperVideoUrl ? pref : wallpaperMode);
-  const imageUrl = override ? override.url : wallpaperImageUrl;
+  // v1.13 : diaporama (préférence du visiteur si proposé, sinon mode par défaut de l'admin).
+  const slides = wallpaperSlideshow.images;
+  const slideshowOk = slides.length > 1;
+  const slideshow =
+    !override &&
+    slideshowOk &&
+    (pref === "slideshow" ? wallpaperSlideshow.enabled : pref === null && wallpaperSlideshow.default);
+  const slideIndex = useSlideIndex(slideshow ? slides.length : 0, wallpaperSlideshow.intervalSec);
+  const slideUrl = slideshow ? slides[slideIndex % slides.length]! : null;
+  const visitorPref = pref === "slideshow" ? null : pref;
+  const effectiveMode = slideshow
+    ? "image"
+    : (override?.mode ?? (visitorPref && wallpaperImageUrl && wallpaperVideoUrl ? visitorPref : wallpaperMode));
+  const imageUrl = override ? override.url : (slideUrl ?? wallpaperImageUrl);
+  const imageVariants = slideUrl ? allVariants?.[slideUrl] : baseVariants;
   const videoUrl = override ? override.url : wallpaperVideoUrl;
   const sceneId = override?.mode === "scene" && override.scene ? override.scene : wallpaperScene;
   const imageSrc = effectiveMode === "image" && imageUrl ? assetUrl(imageUrl) : null;
@@ -181,7 +212,7 @@ export function Wallpaper({ variant = "desktop" }: { variant?: ShellVariant }) {
   const videoSrc = effectiveMode === "video" && videoUrl ? assetUrl(videoUrl) : null;
   const showVideo = videoSrc !== null && failedSrc !== videoSrc;
   // Poster : celui de l'admin, sinon la variante WebP de la photo de fond (LCP rapide : jamais la vidéo de 8 Mo).
-  const posterSrc = videoPoster(wallpaperVideoPosterUrl, wallpaperImageUrl, imageVariants);
+  const posterSrc = videoPoster(wallpaperVideoPosterUrl, wallpaperImageUrl, baseVariants);
   const mode = !known ? "loading" : showVideo ? "video" : showImage ? "image" : "scene";
 
   const candidates = imageSrc

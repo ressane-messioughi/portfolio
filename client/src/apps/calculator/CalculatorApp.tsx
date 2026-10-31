@@ -135,12 +135,12 @@ export default function CalculatorApp() {
       ref={root}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="flex h-full flex-col bg-[#1c1c1e] p-3 text-white outline-none select-none"
+      className="@container flex h-full min-h-0 flex-col bg-[#1c1c1e] p-3 text-white outline-none select-none"
       data-testid="calculator"
     >
       <output
         aria-live="polite"
-        className="flex min-h-[110px] flex-1 flex-col items-end justify-end px-2 pb-3 text-right"
+        className="flex min-h-[96px] shrink-0 grow flex-col items-end justify-end px-2 pb-3 text-right"
       >
         <span className="w-full truncate text-[17px] text-white/50 tabular-nums" data-testid="calculator-expression">
           {result !== null ? prettyExpression(expr) : preview !== null ? `= ${formatNumber(preview)}` : " "}
@@ -156,7 +156,10 @@ export default function CalculatorApp() {
           {error ? "Erreur" : (result ?? (expr ? prettyExpression(expr) : "0"))}
         </span>
       </output>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div
+        className="grid min-h-0 shrink grid-cols-4 grid-rows-5 gap-2.5"
+        style={{ height: "min(100%, calc((100cqw - 24px) * 1.25))" }}
+      >
         {KEYS.map((key) => (
           <button
             key={key.value}
@@ -164,7 +167,7 @@ export default function CalculatorApp() {
             aria-label={key.aria ?? key.label}
             onClick={() => press(key.value === "clear" && expr && result === null ? "clear" : key.value)}
             className={cn(
-              "aspect-square rounded-full text-[26px] transition-[filter] active:brightness-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff9f0a]",
+              "mx-auto aspect-square h-full max-h-full max-w-full rounded-full text-[26px] transition-[filter] active:brightness-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff9f0a]",
               key.tone === "num" && "bg-[#333335] text-white",
               key.tone === "fn" && "bg-[#a5a5a5] text-[19px] font-medium text-black",
               key.tone === "op" && "bg-[#ff9f0a] text-[30px] text-white",

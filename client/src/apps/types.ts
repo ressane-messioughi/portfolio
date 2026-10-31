@@ -27,7 +27,6 @@ export type AppId =
   | "book"
   | "trash"
   | "voice"
-  | "pages"
   | "calculator"
   | "binary";
 

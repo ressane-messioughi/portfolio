@@ -20,6 +20,7 @@ import { createBlogService } from "./services/blog.service.js";
 import { createChatService } from "./services/chat.service.js";
 import { createContactService } from "./services/contact.service.js";
 import { createMailer, type Mailer } from "./services/mailer.js";
+import { createPushService, withPush } from "./services/push.service.js";
 import { sharedGeoLookup } from "./utils/geoip.js";
 import { requestContextMiddleware } from "./utils/requestContext.js";
 import { createProjectService } from "./services/project.service.js";
@@ -141,7 +142,10 @@ export function createApp({
   clientDist = CLIENT_DIST,
 }: AppDeps): express.Express {
   const logger = injectedLogger ?? createLogger(config);
-  const mailer = injectedMailer ?? createMailer(config.mail, logger, config.timezone);
+  const baseMailer = injectedMailer ?? createMailer(config.mail, logger, config.timezone);
+  // v1.13 : chaque notification e-mail part aussi en push sur les appareils de l'admin.
+  const push = createPushService(db, config.push, { logger, ...(now ? { now } : {}) });
+  const mailer = withPush(baseMailer, push);
 
   // v1.4 : le compte admin vit en base ; amorcé depuis ADMIN_* si la table est vide, ensuite la base fait foi.
   const admin = createAdminService(db, config.auth);
@@ -345,7 +349,8 @@ export function createApp({
     apiRouter({
       config,
       db,
-      mailer,
+      mailer: baseMailer,
+      push,
       services,
       middlewares: { ...limiters, requireAdmin, optionalAuth, fileUpload, chatToken, voiceUpload: createVoiceUpload() },
     }),

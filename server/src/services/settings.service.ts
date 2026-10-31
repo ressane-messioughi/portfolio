@@ -9,6 +9,7 @@ import {
   storedCvButton,
   storedLinkedin,
   storedVisitorWidget,
+  storedWallpaperSlideshow,
   storedPrivacy,
   storedTheme,
   storedSkull,
@@ -29,6 +30,7 @@ import {
   type Analytics,
   type CvButton,
   type VisitorWidget,
+  type WallpaperSlideshow,
   type Linkedin,
   storedDesktop,
   type Boot,
@@ -66,6 +68,7 @@ export type SiteSettings = {
   accentColor: AccentColor;
   cvButton: CvButton;
   visitorWidget: VisitorWidget;
+  wallpaperSlideshow: WallpaperSlideshow;
   analytics: Analytics;
   privacy: Privacy;
   theme: Theme;
@@ -95,6 +98,7 @@ type SettingsRow = {
   accent_color: string;
   cv_button: string;
   visitor_widget: string;
+  wallpaper_slideshow: string;
   analytics: string;
   privacy: string;
   theme: string;
@@ -133,6 +137,7 @@ const toSettings = (row: SettingsRow): SiteSettings => ({
   accentColor: storedAccent.parse(row.accent_color),
   cvButton: storedCvButton.parse(parseJson(row.cv_button)),
   visitorWidget: storedVisitorWidget.parse(parseJson(row.visitor_widget)),
+  wallpaperSlideshow: storedWallpaperSlideshow.parse(parseJson(row.wallpaper_slideshow)),
   analytics: storedAnalytics.parse(parseJson(row.analytics)),
   privacy: storedPrivacy.parse(parseJson(row.privacy)),
   theme: storedTheme.parse(parseJson(row.theme)),
@@ -221,6 +226,8 @@ function imageUrls(s: SiteSettings): (string | null)[] {
     s.avatarUrl,
     s.photoWidget.imageUrl,
     ...s.photoWidget.gallery,
+    ...s.wallpaperSlideshow.images,
+    ...s.widgets.custom.map((w) => w.imageUrl),
     s.wallpaperImageUrl,
     s.wallpaperVideoPosterUrl,
     ...s.desktop.items.map((i) => i.iconUrl),
@@ -252,7 +259,7 @@ export function createSettingsService(db: Db, variants: VariantResolver = NO_VAR
            wallpaper_video_poster_url = @wallpaperVideoPosterUrl, avatar_url = @avatarUrl, cv_url = @cvUrl,
            photo_widget = @photoWidget, headline = @headline, widgets = @widgets,
            desktop = @desktop, boot = @boot, linkedin = @linkedin,
-           accent_color = @accentColor, cv_button = @cvButton, visitor_widget = @visitorWidget, analytics = @analytics, privacy = @privacy,
+           accent_color = @accentColor, cv_button = @cvButton, visitor_widget = @visitorWidget, wallpaper_slideshow = @wallpaperSlideshow, analytics = @analytics, privacy = @privacy,
            theme = @theme, skull = @skull, assistant = @assistant, saved_themes = @savedThemes, recommendations = @recommendations,
            status_bar = @statusBar, voice = @voice, updated_at = @updatedAt
      WHERE id = 1`,
@@ -291,6 +298,7 @@ export function createSettingsService(db: Db, variants: VariantResolver = NO_VAR
           accentColor: input.accentColor ?? current.accentColor,
           cvButton: mergeDefined(current.cvButton, input.cvButton),
           visitorWidget: mergeDefined(current.visitorWidget, input.visitorWidget),
+          wallpaperSlideshow: mergeDefined(current.wallpaperSlideshow, input.wallpaperSlideshow),
           analytics: mergeDefined(current.analytics, input.analytics),
           privacy: mergePrivacy(current.privacy, input.privacy),
           theme: mergeTheme(current.theme, input.theme),
@@ -318,6 +326,7 @@ export function createSettingsService(db: Db, variants: VariantResolver = NO_VAR
           linkedin: JSON.stringify(next.linkedin),
           cvButton: JSON.stringify(next.cvButton),
           visitorWidget: JSON.stringify(next.visitorWidget),
+          wallpaperSlideshow: JSON.stringify(next.wallpaperSlideshow),
           analytics: JSON.stringify(next.analytics),
           privacy: JSON.stringify(next.privacy),
           theme: JSON.stringify(next.theme),
