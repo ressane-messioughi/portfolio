@@ -14,6 +14,12 @@ export function isIpad(): boolean {
   return /Macintosh|MacIntel/.test(navigator.userAgent + navigator.platform) && navigator.maxTouchPoints > 1;
 }
 
+/** Vrai téléphone ou tablette (et non une fenêtre étroite sur ordinateur) : l'appareil a déjà sa barre d'état. */
+export function isNativeMobile(): boolean {
+  if (typeof navigator === "undefined" || typeof window === "undefined") return false;
+  return isIpad() || (/iPhone|iPod|Android/.test(navigator.userAgent) && window.matchMedia("(pointer: coarse)").matches);
+}
+
 /**
  * - phone : largeur < 744 px (ou iPhone en paysage : écran tactile de moins de 500 px de haut) ;
  * - tablet : pointeur grossier et largeur ≥ 744 px, ou iPad détecté ;

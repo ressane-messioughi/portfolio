@@ -13,6 +13,7 @@ import { useSettingsStore } from "@/store/settings";
 import { useControlCenter } from "./controlCenterStore";
 import { ControlCenterHandle } from "./ControlCenter";
 import type { HomeLayout } from "./layout";
+import { isNativeMobile } from "./useDeviceClass";
 
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short" });
@@ -142,7 +143,9 @@ function StatusPopover({ onClose, onEscape }: { onClose: () => void; onEscape: (
 export function StatusBar({ layout, tone = "light" }: { layout: HomeLayout; tone?: "light" | "auto" }) {
   const now = useClock();
   const tablet = layout.form === "tablet";
-  const island = !tablet && !layout.compact;
+  // Sur un vrai iPhone / iPad, l'heure et les icônes du système sont déjà affichées : pas de doublon.
+  const native = isNativeMobile();
+  const island = !native && !tablet && !layout.compact;
   const availability = useSettingsStore((s) => s.settings.statusBar.availability);
   const [statusOpen, setStatusOpen] = useState(false);
   const statusButton = useRef<HTMLButtonElement>(null);
@@ -151,11 +154,13 @@ export function StatusBar({ layout, tone = "light" }: { layout: HomeLayout; tone
       className={cn(
         "relative flex shrink-0 items-center justify-between font-semibold select-none",
         tone === "light" ? "text-[#fff]" : "text-white",
-        tablet
-          ? "h-[max(28px,env(safe-area-inset-top))] px-[max(20px,env(safe-area-inset-left))] text-[14px]"
-          : island
-            ? "h-[max(54px,env(safe-area-inset-top))] px-[max(28px,env(safe-area-inset-left))] text-[16px]"
-            : "h-[max(28px,env(safe-area-inset-top))] px-[max(16px,env(safe-area-inset-left))] text-[14px]",
+        native
+          ? "h-[max(12px,env(safe-area-inset-top))] px-4"
+          : tablet
+            ? "h-[max(28px,env(safe-area-inset-top))] px-[max(20px,env(safe-area-inset-left))] text-[14px]"
+            : island
+              ? "h-[max(54px,env(safe-area-inset-top))] px-[max(28px,env(safe-area-inset-left))] text-[16px]"
+              : "h-[max(28px,env(safe-area-inset-top))] px-[max(16px,env(safe-area-inset-left))] text-[14px]",
       )}
       data-testid="mobile-statusbar"
     >
@@ -169,6 +174,7 @@ export function StatusBar({ layout, tone = "light" }: { layout: HomeLayout; tone
         className={cn(
           "relative z-30 flex items-center justify-center gap-1.5 outline-none focus-visible:underline",
           island && "w-[30%]",
+          native && "invisible",
         )}
       >
         <time className="tabular-nums" dateTime={now.toISOString()} data-testid="mobile-clock">
@@ -203,9 +209,11 @@ export function StatusBar({ layout, tone = "light" }: { layout: HomeLayout; tone
           data-testid="mobile-dynamic-island"
         />
       )}
-      <span className={cn("flex", island && "w-[30%] justify-center")}>
-        <StatusIcons tablet={tablet} />
-      </span>
+      {!native && (
+        <span className={cn("flex", island && "w-[30%] justify-center")}>
+          <StatusIcons tablet={tablet} />
+        </span>
+      )}
       <ControlCenterHandle />
     </div>
   );
