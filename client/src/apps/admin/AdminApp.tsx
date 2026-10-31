@@ -33,6 +33,7 @@ import {
   FolderKanban,
   Bell,
   LayoutGrid,
+  CalendarDays,
   Monitor,
   Music,
   Inbox,
@@ -89,6 +90,7 @@ const VoiceAdmin = lazy(async () => ({ default: (await import("./voice/VoiceAdmi
 const NotificationsAdmin = lazy(async () => ({
   default: (await import("./notifications/NotificationsAdmin")).NotificationsAdmin,
 }));
+const CalendarAdmin = lazy(async () => ({ default: (await import("./calendar/CalendarAdmin")).CalendarAdmin }));
 const WidgetsAdmin = lazy(async () => ({ default: (await import("./widgets/WidgetsAdmin")).WidgetsAdmin }));
 const MenuBarAdmin = lazy(async () => ({ default: (await import("./menubar/MenuBarAdmin")).MenuBarAdmin }));
 const RecommendationsAdmin = lazy(async () => ({
@@ -109,6 +111,7 @@ type SectionId =
   | "bureau"
   | "widgets"
   | "notifications"
+  | "calendrier"
   | "demarrage"
   | "linkedin"
   | "historique"
@@ -356,6 +359,14 @@ const SECTIONS: Section[] = [
     color: "from-[#ff5e8a] to-[#e6194b]",
     group: 2,
     keywords: "clients relances",
+  },
+  {
+    id: "calendrier",
+    label: "Calendrier",
+    icon: CalendarDays,
+    color: "from-[#ff6b5e] to-[#e0443e]",
+    group: 2,
+    keywords: "calendrier agenda rendez-vous créneaux réservation disponibilités",
   },
   {
     id: "messages",
@@ -738,6 +749,7 @@ export default function AdminApp({ windowId, route }: AppProps) {
             {section === "barre-de-menus" && <MenuBarAdmin />}
             {section === "widgets" && <WidgetsAdmin />}
             {section === "notifications" && <NotificationsAdmin />}
+            {section === "calendrier" && <CalendarAdmin />}
           </Suspense>
           {section === "bureau" && <DesktopAdmin />}
           {section === "demarrage" && <BootAdmin />}

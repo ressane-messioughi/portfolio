@@ -16,11 +16,11 @@ export type MailMessage = {
   replyTo?: string;
   attachments?: MailAttachment[];
   /** v1.13 : notification push envoyée aux appareils de l'admin (texte brut, jamais de HTML). */
-  push?: { title: string; body: string; url: string };
+  push?: { title: string; body: string; url: string; event?: string };
 };
 
 /** Texte de notification push : brut, sans chevrons (aucun balisage ne survit, même mal interprété). */
-const pushText = (value: string, max = 180) => value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+export const pushText = (value: string, max = 180) => value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Interface injectable dans `createApp` (mockable en test). */
 export type Mailer = {
@@ -220,7 +220,7 @@ export function buildContactEmail(input: { name?: string | null; email: string; 
     push: {
       title: pushText(`Nouveau message de ${input.name || input.email}`, 80),
       body: pushText(`${input.subject} — ${input.message}`),
-      url: "/#/admin/messages",
+      url: "/#/admin/messages", event: "contact",
     },
     text: `De : ${input.email}\n\n${input.message}`,
     html,
@@ -256,7 +256,7 @@ export function buildChatEmail(input: {
 
   return {
     subject,
-    push: { title: subject, body: pushText(`${name} : ${message}`), url: "/#/admin/chat" },
+    push: { title: subject, body: pushText(`${name} : ${message}`), url: "/#/admin/chat", event: "chat" },
     text: `${subject}\n\nDe : ${name} (${emailText})\nLe : ${date}\n\n${message}\n\nRépondez depuis Admin > Chat sur le portfolio.`,
     html,
     ...(input.email ? { replyTo: input.email } : {}),
@@ -279,7 +279,7 @@ export function buildRecommendationEmail(input: { name: string; role: string; ad
   });
   return {
     subject,
-    push: { title: "Nouvelle recommandation", body: pushText(`${input.name} — ${input.role}`), url: "/#/admin/recommandations" },
+    push: { title: "Nouvelle recommandation", body: pushText(`${input.name} — ${input.role}`), url: "/#/admin/recommandations", event: "recommendation" },
     text: `${subject}\n\nDe : ${safeName} — ${safeRole}\n\nÀ valider dans Admin > Recommandations${input.adminUrl ? ` : ${input.adminUrl}` : "."}`,
     html,
   };
@@ -301,8 +301,31 @@ export function buildVoiceEmail(input: { name: string | null; durationSec: numbe
   });
   return {
     subject,
-    push: { title: "Nouveau message vocal", body: pushText(`${input.name ?? "Anonyme"} — ${duration}`), url: "/#/admin/vocaux" },
+    push: { title: "Nouveau message vocal", body: pushText(`${input.name ?? "Anonyme"} — ${duration}`), url: "/#/admin/vocaux", event: "voice" },
     text: `${subject}\n\nDe : ${safeName} — durée ${duration}\n\nÀ écouter dans Admin > Messages vocaux${input.adminUrl ? ` : ${input.adminUrl}` : "."}`,
     html,
+  };
+}
+
+/** v1.13 : créneau réservé depuis le Calendrier (valeurs échappées, réponse directe au visiteur). */
+export function buildBookingEmail(input: { name: string; email: string; message: string; when: string }): MailMessage {
+  const subject = `Rendez-vous réservé : ${input.when}`;
+  const safeEmail = escapeHtml(input.email);
+  const html = layout({
+    appName: "Calendrier",
+    title: "Nouveau rendez-vous",
+    subtitle: "Un visiteur a réservé un de vos créneaux.",
+    body: `${rowsTable([
+      { label: "Quand", value: escapeHtml(input.when) },
+      { label: "Nom", value: escapeHtml(input.name) },
+      { label: "E-mail", value: `<a href="mailto:${safeEmail}" style="color:${C.accent};text-decoration:none;">${safeEmail}</a>` },
+    ])}${input.message ? messageCard(escapeHtml(input.message).replaceAll("\n", "<br>")) : ""}${button(`Répondre à ${safeEmail}`, `mailto:${input.email}`)}`,
+  });
+  return {
+    subject,
+    push: { title: "Nouveau rendez-vous", body: pushText(`${input.name} — ${input.when}`), url: "/#/admin/calendrier", event: "booking" },
+    text: `${subject}\n\nDe : ${input.name} (${input.email})\n\n${input.message}`,
+    html,
+    replyTo: input.email,
   };
 }

@@ -1,15 +1,35 @@
 import { Router, type RequestHandler } from "express";
 import { validate } from "../middlewares/validate.js";
 import { idParams, type IdParams } from "../schemas/common.js";
-import { subscribeBody, unsubscribeBody, type SubscribeInput } from "../schemas/push.js";
+import { prefsBody, subscribeBody, unsubscribeBody, type PrefsInput, type SubscribeInput } from "../schemas/push.js";
 import type { PushService } from "../services/push.service.js";
 import { notFoundError } from "../utils/HttpError.js";
 
 /** v1.13 — notifications push de l'admin (toutes les routes : session admin). */
-export function pushRouter(deps: { push: PushService; requireAdmin: RequestHandler }): Router {
-  const { push, requireAdmin } = deps;
+export function pushRouter(deps: {
+  push: PushService;
+  requireAdmin: RequestHandler;
+  optionalAuth: RequestHandler;
+  eventLimiter: RequestHandler;
+}): Router {
+  const { push, requireAdmin, optionalAuth, eventLimiter } = deps;
   const router = Router();
+
+  // Public : téléchargement du CV (bouton, app CV, terminal). L'admin connecté ne se notifie pas lui-même.
+  router.post("/events/cv", eventLimiter, optionalAuth, (req, res) => {
+    if (!req.admin) void push.notify({ title: "CV téléchargé", body: "Un visiteur vient de télécharger votre CV.", url: "/#/admin/visites", event: "cv" });
+    res.status(204).end();
+  });
+
   router.use(requireAdmin);
+
+  router.get("/preferences", (_req, res) => {
+    res.json(push.prefs());
+  });
+
+  router.put("/preferences", validate({ body: prefsBody }), (req, res) => {
+    res.json(push.setPrefs(req.body as PrefsInput));
+  });
 
   router.get("/config", (_req, res) => {
     res.json({ enabled: push.enabled, publicKey: push.enabled ? push.publicKey : null });

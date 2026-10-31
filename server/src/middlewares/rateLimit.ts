@@ -8,7 +8,7 @@ type LimiterOptions = {
   skip?: (req: Request) => boolean;
 };
 
-function createLimiter(rule: RateLimitRule, message: string, options: LimiterOptions = {}): RequestHandler {
+export function createLimiter(rule: RateLimitRule, message: string, options: LimiterOptions = {}): RequestHandler {
   return rateLimit({
     windowMs: rule.windowMs,
     limit: rule.max,

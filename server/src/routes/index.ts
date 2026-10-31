@@ -63,6 +63,12 @@ import type { ConnectionService } from "../services/connections.service.js";
 import type { TrashService } from "../services/trash.service.js";
 import type { VoiceService } from "../services/voice.service.js";
 import { pushRouter } from "./push.js";
+import { calendarRouter } from "./calendar.js";
+import { createCalendarService } from "../services/calendar.service.js";
+import { withPush } from "../services/push.service.js";
+import { createLimiter } from "../middlewares/rateLimit.js";
+import { sharedGeoLookup } from "../utils/geoip.js";
+import { browserFamily } from "../utils/userAgent.js";
 import type { PushService } from "../services/push.service.js";
 
 export type ApiRouterDeps = {
@@ -114,7 +120,26 @@ export function apiRouter({ config, db, mailer, push, services, middlewares: m }
   const router = Router();
   router.use("/health", healthRouter({ db, mailer }));
   // v1.13 : notifications push de l'admin.
-  router.use("/push", pushRouter({ push, requireAdmin: m.requireAdmin }));
+  router.use(
+    "/push",
+    pushRouter({
+      push,
+      requireAdmin: m.requireAdmin,
+      optionalAuth: m.optionalAuth,
+      eventLimiter: createLimiter({ windowMs: 10 * 60_000, max: 10 }, "Trop de requêtes. Réessayez dans quelques minutes."),
+    }),
+  );
+  // v1.13 : Calendrier (réservation de créneaux) ; e-mail + push à chaque rendez-vous.
+  router.use(
+    "/calendar",
+    calendarRouter({
+      calendar: createCalendarService(db, withPush(mailer, push), { timezone: config.timezone }),
+      requireAdmin: m.requireAdmin,
+      bookLimiter: createLimiter({ windowMs: 60 * 60_000, max: 5 }, "Trop de réservations. Réessayez plus tard."),
+      originCheck: originCheck(config.corsOrigins, { requireOrigin: true }),
+    }),
+  );
+  const geoOf = sharedGeoLookup(config.mail.geoipDbPath);
   // v1.11 (§6 quattuordecies).
   router.use("/places", placesRouter({ places: services.places, requireAdmin: m.requireAdmin, optionalAuth: m.optionalAuth }));
   router.use("/hints", hintsRouter({ hints: services.hints, requireAdmin: m.requireAdmin, optionalAuth: m.optionalAuth }));
@@ -201,6 +226,17 @@ export function apiRouter({ config, db, mailer, push, services, middlewares: m }
       visitLimiter: m.visitLimiter,
       journeyLimiter: m.journeyLimiter,
       journey: services.journey,
+      onVisit: (input, ctx) => {
+        const geo = ctx.ip ? geoOf(ctx.ip) : null;
+        const where = [geo?.city, geo?.country].filter(Boolean).join(", ");
+        const device = { desktop: "ordinateur", ipad: "iPad", iphone: "iPhone" }[input.layout];
+        void push.notify({
+          title: "Nouvelle visite",
+          body: [where || "Lieu inconnu", device, browserFamily(ctx.userAgent)].filter(Boolean).join(" · "),
+          url: "/#/admin/visites",
+          event: "visit",
+        });
+      },
     }),
   );
   router.use(

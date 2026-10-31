@@ -28,7 +28,8 @@ export type AppId =
   | "trash"
   | "voice"
   | "calculator"
-  | "binary";
+  | "binary"
+  | "calendar";
 
 export type AppProps = { windowId: string; route: string[] };
 

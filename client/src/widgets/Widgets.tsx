@@ -209,7 +209,7 @@ function SkillsExpanded({ title, items, onClose }: { title: string; items: strin
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className="fixed inset-0 z-[9500] grid place-items-center bg-black/35 p-4 backdrop-blur-[6px]"
-      onPointerDown={(event) => event.target === event.currentTarget && onClose()}
+      onClick={onClose}
       data-testid="widget-skills-expanded"
     >
       <m.div

@@ -56,14 +56,14 @@ function CalendarWidget() {
   return (
     <button
       type="button"
-      onClick={() => open("contact")}
+      onClick={() => open("calendar")}
       data-testid="mobile-widget-calendar"
       className={cn(shell, iconFocus, "flex flex-col bg-[#fff] p-4 text-[#1c1c1e]")}
     >
       <span className="text-[13px] font-semibold tracking-wide text-[#d70015] uppercase">{weekday.format(now)}</span>
       <span className="text-[44px] leading-none font-light tabular-nums">{now.getDate()}</span>
       <span className="mt-auto text-[13px] leading-snug text-[#3c3c43]">
-        {monthName.format(now)} · Disponible pour un appel
+        {monthName.format(now)} · Réserver un créneau
       </span>
     </button>
   );

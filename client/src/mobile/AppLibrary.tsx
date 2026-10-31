@@ -12,7 +12,7 @@ import { GlassSearch } from "./SpotlightPage";
 
 /** Catégories automatiques de la Bibliothèque d'apps (ordre d'affichage) ; les apps non classées vont dans « Autres ». */
 const CATEGORIES: { title: string; apps: AppId[] }[] = [
-  { title: "Productivité", apps: ["projects", "cv", "notes", "blog", "about", "preview"] },
+  { title: "Productivité", apps: ["projects", "cv", "notes", "blog", "about", "calendar", "preview"] },
   { title: "Réseaux sociaux", apps: ["messages", "contact"] },
   { title: "Utilitaires", apps: ["terminal", "safari", "calculator", "binary", "assistant", "privacy", "admin", "login"] },
   { title: "Divertissement", apps: ["music", "quicktime", "arcade", "snake", "chess", "tetris"] },

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ececf0"/></linearGradient>
+    <filter id="s" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-opacity=".28"/></filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)" filter="url(#s)"/>
+  <text x="512" y="330" font-family="-apple-system,Helvetica,Arial" font-size="150" font-weight="600" fill="#ff3b30" text-anchor="middle" letter-spacing="4">LUN.</text>
+  <text x="512" y="760" font-family="-apple-system,Helvetica,Arial" font-size="440" font-weight="300" fill="#1c1c1e" text-anchor="middle">17</text>
+</svg>

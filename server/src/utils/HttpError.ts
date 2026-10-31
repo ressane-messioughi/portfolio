@@ -15,7 +15,8 @@ export type ErrorCode =
   | "INTERNAL_ERROR"
   | "UPSTREAM_UNAVAILABLE"
   | "FORBIDDEN_ORIGIN"
-  | "NAME_TAKEN";
+  | "NAME_TAKEN"
+  | "SLOT_TAKEN";
 
 export type ErrorDetail = { path: string; message: string };
 

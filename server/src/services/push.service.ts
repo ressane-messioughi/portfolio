@@ -4,7 +4,11 @@ import type { SubscribeInput } from "../schemas/push.js";
 import type { Mailer, MailMessage } from "./mailer.js";
 
 export type PushConfig = { publicKey: string | null; privateKey: string | null; subject: string };
-export type PushPayload = { title: string; body: string; url: string };
+export type PushPayload = { title: string; body: string; url: string; event?: string };
+
+/** Types d'événements notifiables (un interrupteur chacun dans Admin › Notifications). « like » : à venir. */
+export const PUSH_EVENTS = ["contact", "chat", "voice", "recommendation", "booking", "visit", "cv", "like"] as const;
+export type PushEvent = (typeof PUSH_EVENTS)[number];
 export type PushDevice = { id: number; label: string; endpointHost: string; createdAt: string; lastUsedAt: string | null };
 
 type Row = {
@@ -100,9 +104,32 @@ export function createPushService(
 
     remove: (id: number): boolean => db.prepare("DELETE FROM push_subscriptions WHERE id = ?").run(id).changes > 0,
 
-    /** Envoi à tous les appareils ; ne lève jamais (best-effort). */
+    /** Préférences : tout est activé par défaut. */
+    prefs(): Record<PushEvent, boolean> {
+      const rows = db.prepare("SELECT event, enabled FROM push_prefs").all() as { event: string; enabled: number }[];
+      const off = new Set(rows.filter((r) => !r.enabled).map((r) => r.event));
+      return Object.fromEntries(PUSH_EVENTS.map((e) => [e, !off.has(e)])) as Record<PushEvent, boolean>;
+    },
+
+    setPrefs(patch: Partial<Record<PushEvent, boolean>>): Record<PushEvent, boolean> {
+      const upsert = db.prepare(
+        "INSERT INTO push_prefs (event, enabled) VALUES (?, ?) ON CONFLICT(event) DO UPDATE SET enabled = excluded.enabled",
+      );
+      db.transaction(() => {
+        for (const [event, on] of Object.entries(patch)) upsert.run(event, on ? 1 : 0);
+      })();
+      return this.prefs();
+    },
+
+    /** Envoi à tous les appareils, si ce type d'événement est activé ; ne lève jamais (best-effort). */
     async notify(payload: PushPayload): Promise<{ sent: number; failed: number }> {
       try {
+        if (payload.event) {
+          const row = db.prepare("SELECT enabled FROM push_prefs WHERE event = ?").get(payload.event) as
+            | { enabled: number }
+            | undefined;
+          if (row && !row.enabled) return { sent: 0, failed: 0 };
+        }
         return await sendTo(all.all() as Row[], payload);
       } catch (err) {
         deps.logger?.error({ err }, "échec des notifications push");

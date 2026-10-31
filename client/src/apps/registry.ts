@@ -281,7 +281,18 @@ export const apps: AppDefinition[] = [
     minSize: { w: 380, h: 420 },
     showInDock: false,
     hashSlug: "binaire",
+  },  // v1.13 : Calendrier — réserver un créneau (géré dans Admin › Calendrier).
+  {
+    id: "calendar",
+    title: "Calendrier",
+    icon: "/icons/calendar.svg",
+    ...lazyApp(() => import("./calendar/CalendarApp")),
+    defaultSize: { w: 820, h: 560 },
+    minSize: { w: 360, h: 440 },
+    showInDock: false,
+    hashSlug: "calendrier",
   },
+
   {
     id: "login",
     title: "Connexion",

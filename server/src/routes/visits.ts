@@ -41,8 +41,10 @@ export function visitsRouter(deps: {
   visitLimiter: RequestHandler;
   journeyLimiter: RequestHandler;
   journey: JourneyService;
+  /** v1.13 : appelé à chaque nouvelle visite enregistrée (notification push de l'admin). */
+  onVisit?: (input: CreateVisitInput, ctx: { ip: string; userAgent: string }) => void;
 }): Router {
-  const { visits, analyticsEnabled, requireAdmin, optionalAuth, visitLimiter, journeyLimiter, journey } = deps;
+  const { visits, analyticsEnabled, requireAdmin, optionalAuth, visitLimiter, journeyLimiter, journey, onVisit } = deps;
   const router = Router();
 
   router.get("/visits/summary", (_req, res) => {
@@ -106,7 +108,9 @@ export function visitsRouter(deps: {
       res.status(204).end();
       return;
     }
-    res.status(201).json({ visitId: visits.record(req.body as CreateVisitInput, ctx) });
+    const visitId = visits.record(req.body as CreateVisitInput, ctx);
+    onVisit?.(req.body as CreateVisitInput, ctx);
+    res.status(201).json({ visitId });
   });
 
   // Beacon de fin (sendBeacon) : toujours 204 (visite inconnue, > 24 h ou autre empreinte : sans effet, pas d'énumération).

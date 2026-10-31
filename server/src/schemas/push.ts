@@ -38,3 +38,19 @@ export type SubscribeInput = z.infer<typeof subscribeBody>;
 export const unsubscribeBody = z.object({
   endpoint: z.string({ error: "Adresse d'abonnement attendue." }).max(1000),
 });
+
+/** Préférences : un booléen par type d'événement (clés inconnues refusées). */
+export const prefsBody = z
+  .object({
+    contact: z.boolean(),
+    chat: z.boolean(),
+    voice: z.boolean(),
+    recommendation: z.boolean(),
+    booking: z.boolean(),
+    visit: z.boolean(),
+    cv: z.boolean(),
+    like: z.boolean(),
+  })
+  .partial()
+  .strict();
+export type PrefsInput = z.infer<typeof prefsBody>;

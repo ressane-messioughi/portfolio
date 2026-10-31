@@ -18,6 +18,7 @@ export type ErrorCode =
   | "REPLAY_LIMIT_REACHED"
   | "UPSTREAM_UNAVAILABLE"
   | "NAME_TAKEN"
+  | "SLOT_TAKEN"
   | "FORBIDDEN_ORIGIN"
   | "INTERNAL_ERROR";
 

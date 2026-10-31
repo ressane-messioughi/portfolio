@@ -92,14 +92,14 @@ function CalendarWidget({ index }: { index: number }) {
     <m.button
       {...appear}
       type="button"
-      onClick={() => open("contact")}
+      onClick={() => open("calendar")}
       data-testid="widget-calendar"
       className={`${widgetShell} glass flex h-[170px] w-[170px] flex-col p-4`}
     >
       <span className="text-[12px] font-semibold tracking-wide text-[#ff453a] uppercase">{weekday.format(now)}</span>
       <span className="text-[44px] leading-none font-light tabular-nums">{now.getDate()}</span>
       <span className="mt-auto text-[11.5px] leading-snug text-white/70">
-        {month.format(now)} · Disponible pour un appel
+        {month.format(now)} · Réserver un créneau
       </span>
     </m.button>
   );
