@@ -312,12 +312,13 @@ export function WidgetsAdmin() {
   };
 
   return (
-    <div className="flex h-full flex-col" data-testid="admin-section-widgets">
+    <AppScroll>
+      <div className="@container mx-auto max-w-[760px] pb-12" data-testid="admin-section-widgets">
       <SectionHeader
         title="Widgets"
         subtitle="Compétences avec les vraies icônes des technos, et vos propres widgets pour le bureau et l'iPhone. Déplacez-les directement sur le bureau (connecté en admin)."
       />
-      <AppScroll className="@container min-h-0 flex-1 px-6 pb-6">
+      <div className="px-6">
         <SettingsGroup title="Compétences" testId="widgets-skills">
           <div className="grid gap-3 p-3.5 @[720px]:grid-cols-[1fr_auto]">
             <div className="grid content-start gap-2.5">
@@ -467,7 +468,8 @@ export function WidgetsAdmin() {
             </div>
           ))}
         </SettingsGroup>
-      </AppScroll>
-    </div>
+      </div>
+      </div>
+    </AppScroll>
   );
 }

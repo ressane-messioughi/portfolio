@@ -110,12 +110,13 @@ export function NotificationsAdmin() {
   const items = devices.data?.items ?? [];
   const iosNeedsInstall = supported() === false && isIos() && !standalone();
   return (
-    <div className="flex h-full flex-col" data-testid="admin-section-notifications">
+    <AppScroll>
+      <div className="mx-auto max-w-[760px] pb-12" data-testid="admin-section-notifications">
       <SectionHeader
         title="Notifications"
         subtitle="Notifications push sur vos appareils : nouveaux messages, chats, recommandations et messages vocaux. Réservé à l'admin."
       />
-      <AppScroll className="min-h-0 flex-1 px-6 pb-6">
+      <div className="px-6">
         {config && !config.enabled && (
           <p role="alert" className="mb-4 rounded-[10px] bg-[#ff9f0a]/15 px-3.5 py-2.5 text-[12.5px] text-[#ffd29a]">
             Le serveur n'a pas encore ses clés de notifications. Sur le VPS : <code>ressane-set-push</code>.
@@ -198,7 +199,8 @@ export function NotificationsAdmin() {
             </ul>
           )}
         </SettingsGroup>
-      </AppScroll>
-    </div>
+      </div>
+      </div>
+    </AppScroll>
   );
 }
