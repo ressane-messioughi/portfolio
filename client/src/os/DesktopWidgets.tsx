@@ -220,7 +220,6 @@ export function DesktopWidgets() {
   const calendar = useSettingsStore((s) => s.settings.widgets.calendar);
   const skills = useSettingsStore((s) => s.settings.widgets.skills);
   const custom = useSettingsStore((s) => s.settings.widgets.custom);
-  const openWindow = useWindowsStore((s) => s.open);
   const photoSize = useSettingsStore((s) => s.settings.photoWidget.size);
   const overrides = useDesktopOverrides();
   const photoSide = PHOTO_WIDGET_SIZES[photoSize] ?? PHOTO_WIDGET_SIZES.medium;
@@ -250,7 +249,7 @@ export function DesktopWidgets() {
       label: "le widget Compétences",
       on: skills.enabled,
       size: WIDGET_PX[skills.size],
-      render: () => <SkillsWidget settings={skills} onOpen={() => openWindow("about")} />,
+      render: () => <SkillsWidget settings={skills} />,
     },
     {
       id: "widget:calendar",

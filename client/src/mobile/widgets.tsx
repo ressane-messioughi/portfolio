@@ -141,8 +141,7 @@ export function HomeWidget({ id, eager }: { id: WidgetId; eager: boolean }) {
 
 function HomeSkillsWidget() {
   const settings = useSettingsStore((s) => s.settings.widgets.skills);
-  const open = useWindowsStore((s) => s.open);
-  return <SkillsWidget settings={settings} fill onOpen={() => open("about")} />;
+  return <SkillsWidget settings={settings} fill />;
 }
 
 function HomeCustomWidget({ id }: { id: string }) {

@@ -106,7 +106,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
       enabled: true,
       ios: true,
       title: "Compétences",
-      size: "large",
+      size: "small",
       items: [],
       showLabels: true,
       background: "glass",

@@ -41,7 +41,7 @@ export const DEFAULT_SKILLS_WIDGET = {
   enabled: true,
   ios: true,
   title: "Compétences",
-  size: "large" as (typeof WIDGET_SIZES)[number],
+  size: "small" as (typeof WIDGET_SIZES)[number],
   items: [] as string[],
   showLabels: true,
   background: "glass" as (typeof WIDGET_BACKGROUNDS)[number],

@@ -26,7 +26,7 @@ const DEFAULTS = {
     title: "Ressane Messioughi",
     subtitle: "Développeur Web Junior · React · Node.js · Express",
   },
-  widgets: { calendar: true, skills: { enabled: true, ios: true, title: "Compétences", size: "large", items: [], showLabels: true, background: "glass" }, custom: [] },
+  widgets: { calendar: true, skills: { enabled: true, ios: true, title: "Compétences", size: "small", items: [], showLabels: true, background: "glass" }, custom: [] },
   desktop: { items: [], shortcuts: [] }, // v1.7
   linkedin: DEFAULT_LINKEDIN, // v1.9 — contenu exact (CONTENT §12) vérifié indépendamment par settings-v19.test.ts
   // v1.10 (settings-v110.test.ts)

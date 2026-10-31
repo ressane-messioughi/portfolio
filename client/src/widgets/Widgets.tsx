@@ -1,5 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
-import { ArrowUpRight, Clock3, Hourglass, Quote } from "lucide-react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { m } from "framer-motion";
+import { ArrowUpRight, Clock3, Hourglass, Quote, X } from "lucide-react";
 import type { CustomWidget, SkillsWidgetSettings, WidgetBackground, WidgetSize } from "@/api/types";
 import { cn } from "@/components/ui";
 import { TechGlyph } from "@/components/ui/TechGlyph";
@@ -117,7 +119,11 @@ function SkillIcon({
           color={light ? style.light.icon : style.dark.icon}
         />
       </span>
-      {showLabel && <span className="w-full truncate text-center text-[9.5px] leading-tight opacity-80">{name}</span>}
+      {showLabel && (
+        <span className={cn("w-full truncate text-center leading-tight opacity-80", size > 44 ? "text-[11.5px]" : "text-[9.5px]")}>
+          {name}
+        </span>
+      )}
     </span>
   );
 }
@@ -135,14 +141,14 @@ function SkillsGrid({
   light: boolean;
 }) {
   const cols = size === "small" ? 3 : 6;
-  const rows = size === "large" ? (showLabels ? 5 : 6) : showLabels ? 2 : 3;
+  const rows = size === "large" ? (showLabels ? 5 : 6) : 2;
   const max = cols * rows;
   const shown = items.length > max ? items.slice(0, max - 1) : items;
   const rest = items.length - shown.length;
-  const icon = size === "small" ? 34 : 38;
+  const icon = size === "small" ? 42 : 38;
   return (
     <span
-      className="grid flex-1 content-start gap-x-1.5 gap-y-2"
+      className={cn("grid flex-1 gap-x-1.5 gap-y-2", size === "small" ? "content-center justify-items-center pb-1" : "content-start")}
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
     >
       {shown.map((name) => (
@@ -150,47 +156,93 @@ function SkillsGrid({
       ))}
       {rest > 0 && (
         <span
-          className="grid place-items-center rounded-[28%] bg-white/10 text-[12px] font-semibold"
+          title={`+${rest}`}
+          className="grid place-items-center rounded-[28%] bg-white/10 text-[12px] font-semibold tracking-[0.15em]"
           style={{ width: icon, height: icon }}
         >
-          +{rest}
+          •••
         </span>
       )}
     </span>
   );
 }
 
-/** Widget Compétences : toutes les technos maîtrisées (liste du CV par défaut), vraies icônes de marque. */
-export function SkillsWidget({
-  settings,
-  fill,
-  onOpen,
-}: {
-  settings: SkillsWidgetSettings;
-  fill?: boolean;
-  onOpen?: () => void;
-}) {
+/** Widget Compétences : aperçu compact (5 technos + « ••• »), un clic ouvre la liste complète en grand. */
+export function SkillsWidget({ settings, fill }: { settings: SkillsWidgetSettings; fill?: boolean }) {
   const items = settings.items.length > 0 ? settings.items : cvSkills;
+  const [open, setOpen] = useState(false);
   return (
-    <WidgetFrame
-      size={settings.size}
-      background={settings.background}
-      fill={fill}
-      onClick={onOpen}
-      label={`${settings.title} : ${items.join(", ")}`}
-      testId="widget-skills"
-    >
-      <span className="mb-2 flex items-baseline justify-between text-[13px] font-semibold">
-        {settings.title}
-        <span className="text-[11px] font-normal opacity-60">{items.length}</span>
-      </span>
-      <SkillsGrid
-        items={items}
+    <>
+      <WidgetFrame
         size={settings.size}
-        showLabels={settings.showLabels}
-        light={settings.background === "light"}
-      />
-    </WidgetFrame>
+        background={settings.background}
+        fill={fill}
+        onClick={() => setOpen(true)}
+        label={`${settings.title} : ${items.join(", ")}`}
+        testId="widget-skills"
+      >
+        <span className="mb-2 flex items-baseline justify-between text-[13px] font-semibold">
+          {settings.title}
+          <span className="text-[11px] font-normal opacity-60">{items.length}</span>
+        </span>
+        <SkillsGrid
+          items={items}
+          size={settings.size}
+          showLabels={settings.showLabels && settings.size !== "small"}
+          light={settings.background === "light"}
+        />
+      </WidgetFrame>
+      {open && <SkillsExpanded title={settings.title} items={items} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Vue agrandie du widget Compétences : toutes les technos avec leur nom. Échap ou clic hors du panneau ferme. */
+function SkillsExpanded({ title, items, onClose }: { title: string; items: string[]; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <m.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="fixed inset-0 z-[9500] grid place-items-center bg-black/35 p-4 backdrop-blur-[6px]"
+      onPointerDown={(event) => event.target === event.currentTarget && onClose()}
+      data-testid="widget-skills-expanded"
+    >
+      <m.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        initial={{ scale: 0.88, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+        className="glass-strong flex max-h-[min(80dvh,640px)] w-full max-w-[600px] flex-col rounded-[28px] p-5 text-white shadow-window"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-[17px] font-semibold">
+            {title} <span className="text-[13px] font-normal text-white/55">{items.length}</span>
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer"
+            autoFocus
+            className="grid h-7 w-7 place-items-center rounded-full bg-white/12 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white/70 outline-none"
+          >
+            <X size={15} />
+          </button>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-x-2 gap-y-4 overflow-y-auto overscroll-contain pb-1">
+          {items.map((name) => (
+            <SkillIcon key={name} name={name} size={52} showLabel light={false} />
+          ))}
+        </div>
+      </m.div>
+    </m.div>,
+    document.body,
   );
 }
 
