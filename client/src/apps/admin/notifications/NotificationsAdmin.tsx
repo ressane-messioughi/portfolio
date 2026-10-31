@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, BellOff, Laptop, Send, Smartphone, Trash2 } from "lucide-react";
+import { Bell, BellOff, Laptop, Send, Smartphone, Trash2, Volume2 } from "lucide-react";
 import {
   PUSH_DEVICES_PATH,
   getPushConfig,
@@ -18,6 +18,7 @@ import {
 import { Button, EmptyState, Input, Switch } from "@/components/ui";
 import { useFetch } from "@/hooks/useFetch";
 import { toApiError } from "@/lib/api";
+import { chimeEnabled, playChime, setChimeEnabled } from "@/lib/chime";
 import { toast } from "@/store/toasts";
 import { AppScroll } from "../../shared/AppScroll";
 import { SettingsGroup, SettingsRow } from "../../shared/SettingsGroup";
@@ -88,6 +89,7 @@ export function NotificationsAdmin() {
   const [label, setLabel] = useState(defaultLabel);
   const [busy, setBusy] = useState(false);
   const [prefs, setPrefs] = useState<PushPrefs | null>(null);
+  const [sound, setSound] = useState(chimeEnabled);
   const devices = useFetch<{ items: PushDevice[] }>(PUSH_DEVICES_PATH);
 
   useEffect(() => {
@@ -160,6 +162,7 @@ export function NotificationsAdmin() {
     setBusy(true);
     try {
       const { sent, failed } = await testPush();
+      if (sent > 0 && chimeEnabled()) playChime();
       if (sent > 0) toast.success(`Notification envoyée à ${sent} appareil${sent > 1 ? "s" : ""}`);
       else toast.error("Aucun appareil n'a reçu la notification", failed ? `${failed} échec(s).` : undefined);
       await devices.refetch();
@@ -236,6 +239,36 @@ export function NotificationsAdmin() {
               >
                 Envoyer un test
               </Button>
+            </SettingsRow>
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Son"
+            footer="Le son de la notification système suit les réglages de l'appareil (macOS : Réglages › Notifications ; iPhone : Sons et vibrations)."
+          >
+            <SettingsRow
+              label="Carillon dans le site"
+              description="Joué sur cet appareil quand une notification arrive et que le site est ouvert."
+            >
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<Volume2 size={13} />}
+                onClick={playChime}
+                data-testid="push-chime-preview"
+              >
+                Écouter
+              </Button>
+              <Switch
+                label="Carillon dans le site"
+                checked={sound}
+                onChange={(on) => {
+                  setSound(on);
+                  setChimeEnabled(on);
+                  if (on) playChime();
+                }}
+                data-testid="push-chime"
+              />
             </SettingsRow>
           </SettingsGroup>
 

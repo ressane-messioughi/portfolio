@@ -5,9 +5,12 @@ import { App } from "./App";
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource-variable/roboto-mono/wght.css";
 import "./styles/index.css";
+import { listenForPushChime } from "./lib/chime";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Élément #root introuvable");
+
+listenForPushChime();
 
 createRoot(root).render(
   <StrictMode>
