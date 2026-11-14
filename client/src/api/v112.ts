@@ -114,7 +114,8 @@ export async function sendVoiceMessage(input: VoiceSubmit): Promise<{ message: s
   return apiFetch<{ message: string }>(VOICE_PATH, { method: "POST", body: form, auth: false });
 }
 /** Audio privé : lu avec le jeton Bearer puis converti en `objectURL` par l'appelant. */
-export const fetchVoiceAudio = (id: number) => apiDownload(`${VOICE_PATH}/${id}/audio`);
+export const fetchVoiceAudio = (id: number, compat = false) =>
+  apiDownload(`${VOICE_PATH}/${id}/audio`, compat ? { format: "m4a" } : undefined);
 export const markVoiceListened = (id: number, listened: boolean) =>
   apiFetch<VoiceMessage>(`${VOICE_PATH}/${id}`, { method: "PATCH", body: { listened } });
 export const deleteVoiceMessage = (id: number) => apiFetch<void>(`${VOICE_PATH}/${id}`, { method: "DELETE" });

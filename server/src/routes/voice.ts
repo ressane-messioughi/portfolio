@@ -80,8 +80,10 @@ export function voiceRouter(deps: {
     res.json({ count: voice.unreadCount() });
   });
 
-  router.get("/:id/audio", requireAdmin, validate({ params: idParams }), (req, res, next) => {
-    const file = voice.audio((req.validatedParams as IdParams).id);
+  router.get("/:id/audio", requireAdmin, validate({ params: idParams }), async (req, res, next) => {
+    const id = (req.validatedParams as IdParams).id;
+    // v1.13 : ?format=m4a → copie AAC pour les navigateurs qui ne lisent pas WebM/Ogg (Safari).
+    const file = req.query.format === "m4a" ? await voice.compatAudio(id) : voice.audio(id);
     res.set({
       "Content-Type": file.mime,
       "Cache-Control": "no-store",

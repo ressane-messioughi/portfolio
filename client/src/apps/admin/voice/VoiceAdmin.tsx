@@ -33,20 +33,18 @@ function VoicePlayer({ message, onListened }: { message: VoiceMessage; onListene
   useEffect(() => {
     let alive = true;
     let objectUrl: string | null = null;
-    fetchVoiceAudio(message.id).then(
+    // R-64 : Blob retypé selon la liste blanche (jamais le type renvoyé tel quel).
+    const base = message.mime.split(";")[0].trim().toLowerCase();
+    const original = ["audio/webm", "audio/ogg", "audio/mp4"].includes(base) ? base : "audio/webm";
+    // WebM/Ogg illisibles ici (Safari) : le serveur fournit une copie AAC.
+    const probe = document.createElement("audio");
+    const compat =
+      original !== "audio/mp4" &&
+      probe.canPlayType(original === "audio/webm" ? 'audio/webm; codecs="opus"' : original) === "";
+    const type = compat ? "audio/mp4" : original;
+    fetchVoiceAudio(message.id, compat).then(
       (raw) => {
         if (!alive) return;
-        // R-64 : Blob retypé selon la liste blanche (jamais le type renvoyé tel quel).
-        const base = message.mime.split(";")[0].trim().toLowerCase();
-        const type = ["audio/webm", "audio/ogg", "audio/mp4"].includes(base) ? base : "audio/webm";
-        if (document.createElement("audio").canPlayType(type) === "") {
-          setFailure(
-            type === "audio/mp4"
-              ? "Format non lu par ce navigateur : écoutez ce message dans Safari."
-              : "Format non lu par ce navigateur : écoutez ce message dans Chrome, Edge ou Firefox.",
-          );
-          return;
-        }
         objectUrl = URL.createObjectURL(new Blob([raw], { type }));
         setUrl(objectUrl);
       },

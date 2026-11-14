@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -158,9 +159,12 @@ export function createVoiceService(deps: {
     if (!FILE_PATTERN.test(file)) throw new Error("nom de fichier vocal inattendu");
     return path.join(dir, file);
   };
+  /** Copie AAC (.m4a) d'un enregistrement WebM/Ogg, pour Safari qui ne lit pas ces formats. */
+  const compatPath = (file: string): string => path.join(dir, "compat", file.replace(/\.(webm|ogg)$/, ".m4a"));
   const unlinkQuiet = (file: string) => {
     try {
       fs.rmSync(filePath(file), { force: true });
+      fs.rmSync(compatPath(file), { force: true });
     } catch (err) {
       deps.logger?.error({ err }, "suppression d'un fichier vocal en échec");
     }
@@ -237,6 +241,34 @@ export function createVoiceService(deps: {
         throw notFoundError("Fichier audio introuvable.");
       }
       return { path: p, mime: row.mime, size };
+    },
+
+    /** v1.13 : version AAC lisible partout (convertie par ffmpeg à la première demande, puis gardée). */
+    async compatAudio(id: number): Promise<{ path: string; mime: VoiceMime; size: number }> {
+      const row = find(id);
+      if (row.mime === "audio/mp4") return this.audio(id);
+      const src = filePath(row.file);
+      const out = compatPath(row.file);
+      if (!fs.existsSync(out)) {
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        const tmp = `${out}.${randomUUID()}.tmp.m4a`;
+        try {
+          await new Promise<void>((resolve, reject) =>
+            execFile(
+              "ffmpeg",
+              ["-v", "error", "-y", "-i", src, "-vn", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", tmp],
+              { timeout: 30_000 },
+              (err) => (err ? reject(err) : resolve()),
+            ),
+          );
+          fs.renameSync(tmp, out);
+        } catch (err) {
+          fs.rmSync(tmp, { force: true });
+          deps.logger?.error({ err }, "conversion d'un message vocal en échec");
+          throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Conversion audio indisponible sur le serveur.");
+        }
+      }
+      return { path: out, mime: "audio/mp4", size: fs.statSync(out).size };
     },
 
     update(id: number, listened: boolean): VoiceMessage {
